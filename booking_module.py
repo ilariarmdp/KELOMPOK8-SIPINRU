@@ -131,13 +131,14 @@ class Booking:
 
     # --- perubahan status hanya lewat method ini ---
     def approve(self):
-        self._ensure_pending()
-        self._status = "approved"
-        self._is_read = False
+        self._ubah_status("approved")
 
     def reject(self):
+        self._ubah_status("rejected")
+
+    def _ubah_status(self, status_baru):
         self._ensure_pending()
-        self._status = "rejected"
+        self._status = status_baru
         self._is_read = False
 
     def mark_as_read(self):
