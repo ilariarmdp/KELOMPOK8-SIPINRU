@@ -126,6 +126,7 @@ class Booking(BaseModel):
     end_time = db.Column(db.DateTime, nullable=False)
 
     catatan = db.Column(db.Text)
+    alasan_penolakan = db.Column(db.Text)
 
     # nama file upload (dipakai di app.py: booking.surat_izin / booking.ktm)
     surat_izin = db.Column(db.String(255))
