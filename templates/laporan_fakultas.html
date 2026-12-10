@@ -33,7 +33,7 @@
       <p>Rekap pengajuan peminjaman ruangan yang sudah divalidasi fakultas.</p>
     </div>
     <div class="rp-export">
-      <a class="rp-btn rp-btn-ghost" href="{{ url_for('fakultas_laporan_export', status=status, bulan=bulan or None) }}">{{ ico('dl') }} Ekspor CSV</a>
+      <a class="rp-btn rp-btn-ghost" href="{{ url_for('fakultas_laporan_export', status=status, tahun=tahun or None, bln=bln or None, ruangan=ruangan or None) }}">{{ ico('dl') }} Ekspor CSV</a>
       <button type="button" class="rp-btn" id="rpPrint">{{ ico('print') }} Cetak</button>
     </div>
   </header>
@@ -62,18 +62,30 @@
   {# ===== Filter ===== #}
   <div class="rp-tools rp-noprint">
     <div class="rp-pills">
-      <a class="rp-pill {{ 'is-on' if status == 'all' }}" href="{{ url_for('fakultas_laporan', bulan=bulan or None) }}">Semua <em>{{ stat.total }}</em></a>
-      <a class="rp-pill {{ 'is-on' if status == 'approved' }}" href="{{ url_for('fakultas_laporan', status='approved', bulan=bulan or None) }}">Disetujui <em>{{ stat.ok }}</em></a>
-      <a class="rp-pill {{ 'is-on' if status == 'rejected_fakultas' }}" href="{{ url_for('fakultas_laporan', status='rejected_fakultas', bulan=bulan or None) }}">Ditolak <em>{{ stat.no }}</em></a>
+      <a class="rp-pill {{ 'is-on' if status == 'all' }}" href="{{ url_for('fakultas_laporan', tahun=tahun or None, bln=bln or None, ruangan=ruangan or None) }}">Semua <em>{{ stat.total }}</em></a>
+      <a class="rp-pill {{ 'is-on' if status == 'approved' }}" href="{{ url_for('fakultas_laporan', status='approved', tahun=tahun or None, bln=bln or None, ruangan=ruangan or None) }}">Disetujui <em>{{ stat.ok }}</em></a>
+      <a class="rp-pill {{ 'is-on' if status == 'rejected_fakultas' }}" href="{{ url_for('fakultas_laporan', status='rejected_fakultas', tahun=tahun or None, bln=bln or None, ruangan=ruangan or None) }}">Ditolak <em>{{ stat.no }}</em></a>
     </div>
 
     <div class="rp-filters">
-      <form method="get" class="rp-select">
+        <form method="get" class="rp-select" style="display:flex; gap:10px; flex-wrap:wrap;">
         <input type="hidden" name="status" value="{{ status }}">
-        <select name="bulan" onchange="this.form.submit()" aria-label="Filter periode">
-          <option value="">Semua periode</option>
+        <select name="tahun" onchange="this.form.submit()" aria-label="Filter tahun">
+          <option value="">Semua tahun</option>
+          {% for t in tahun_opsi %}
+          <option value="{{ t }}" {{ 'selected' if t|string == tahun }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+        <select name="bln" onchange="this.form.submit()" aria-label="Filter bulan">
+          <option value="">Semua bulan</option>
           {% for val, lab in bulan_opsi %}
-          <option value="{{ val }}" {{ 'selected' if val == bulan }}>{{ lab }}</option>
+          <option value="{{ val }}" {{ 'selected' if val == bln }}>{{ lab }}</option>
+          {% endfor %}
+        </select>
+        <select name="ruangan" onchange="this.form.submit()" aria-label="Filter ruangan">
+          <option value="">Semua ruangan</option>
+          {% for rid, rnama in ruangan_opsi %}
+          <option value="{{ rid }}" {{ 'selected' if rid|string == ruangan }}>{{ rnama }}</option>
           {% endfor %}
         </select>
       </form>
