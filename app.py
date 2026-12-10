@@ -1143,16 +1143,24 @@ def label_bulan(ym):
         return ym
 
 
-def ambil_laporan_fakultas(bulan='', status='all'):
-    """Pengajuan yang sudah diputuskan fakultas, bisa difilter bulan & status."""
+def ambil_laporan_fakultas(tahun='', bln='', status='all', ruangan=''):
+    """Pengajuan yang sudah diputuskan fakultas, bisa difilter tahun, bulan, status & ruangan."""
+    from sqlalchemy import extract
     statuses = [status] if status in ('approved', 'rejected_fakultas') else ['approved', 'rejected_fakultas']
     q = Booking.query.filter(Booking.status.in_(statuses))
-    if bulan:
+    if tahun:
         try:
-            tahun, bln = [int(x) for x in bulan.split('-')]
-            awal = datetime(tahun, bln, 1)
-            akhir = datetime(tahun + 1, 1, 1) if bln == 12 else datetime(tahun, bln + 1, 1)
-            q = q.filter(Booking.start_time >= awal, Booking.start_time < akhir)
+            q = q.filter(extract('year', Booking.start_time) == int(tahun))
+        except ValueError:
+            pass
+    if bln:
+        try:
+            q = q.filter(extract('month', Booking.start_time) == int(bln))
+        except ValueError:
+            pass
+    if ruangan:
+        try:
+            q = q.filter(Booking.room_id == int(ruangan))
         except ValueError:
             pass
     return q.order_by(Booking.start_time.desc()).all()
@@ -1168,115 +1176,45 @@ def fakultas_laporan():
     if status not in ('approved', 'rejected_fakultas'):
         status = 'all'
 
-    # Pilihan bulan
-    bulan = request.args.get('bulan', '')
-
-    # Pilihan tahun: 2026 sampai 2022
+    tahun_ini = datetime.now().year
+    tahun_opsi = list(range(tahun_ini, tahun_ini - 4, -1))   # 2026, 2025, 2024, 2023
     tahun = request.args.get('tahun', '')
+    if tahun not in [str(t) for t in tahun_opsi]:
+        tahun = ''
 
-    tahun_opsi = list(range(2026, 2021, -1))
+    bln = request.args.get('bln', '')
+    if bln not in [str(i) for i in range(1, 13)]:
+        bln = ''
 
-    # Validasi bulan
-    if bulan:
-        try:
-            bulan_int = int(bulan)
-            if bulan_int < 1 or bulan_int > 12:
-                bulan = ''
-        except ValueError:
-            bulan = ''
+    ruangan_opsi = [(r.id, r.name) for r in semua_ruangan()]
+    ruangan = request.args.get('ruangan', '')
+    if ruangan not in [str(r[0]) for r in ruangan_opsi]:
+        ruangan = ''
 
-    # Validasi tahun
-    if tahun:
-        try:
-            tahun_int = int(tahun)
-            if tahun_int not in tahun_opsi:
-                tahun = ''
-        except ValueError:
-            tahun = ''
+    semua_status = ambil_laporan_fakultas(tahun, bln, 'all', ruangan)
+    data = [b for b in semua_status if status == 'all' or b.status == status]
 
-    # Mengambil data laporan
-    query = Booking.query.filter(
-        Booking.status.in_(['approved', 'rejected_fakultas'])
-    )
+    total = len(semua_status)
+    n_ok = sum(1 for b in semua_status if b.status == 'approved')
+    stat = {'total': total, 'ok': n_ok, 'no': total - n_ok,
+            'rate': round(n_ok * 100 / total) if total else 0}
 
-    # Filter bulan dan tahun
-    if bulan and tahun:
-        bulan_int = int(bulan)
-        tahun_int = int(tahun)
-
-        awal = datetime(tahun_int, bulan_int, 1)
-
-        if bulan_int == 12:
-            akhir = datetime(tahun_int + 1, 1, 1)
-        else:
-            akhir = datetime(tahun_int, bulan_int + 1, 1)
-
-        query = query.filter(
-            Booking.start_time >= awal,
-            Booking.start_time < akhir
-        )
-
+    if tahun and bln:
+        periode = f"{NAMA_BULAN[int(bln) - 1]} {tahun}"
     elif tahun:
-        tahun_int = int(tahun)
-
-        awal = datetime(tahun_int, 1, 1)
-        akhir = datetime(tahun_int + 1, 1, 1)
-
-        query = query.filter(
-            Booking.start_time >= awal,
-            Booking.start_time < akhir
-        )
-
-    elif bulan:
-        query = query.filter(
-            db.extract('month', Booking.start_time) == int(bulan)
-        )
-
-    semua_data = query.order_by(
-        Booking.start_time.desc()
-    ).all()
-
-    # Filter status
-    data = [
-        b for b in semua_data
-        if status == 'all' or b.status == status
-    ]
-
-    # Ringkasan
-    total = len(semua_data)
-
-    n_ok = sum(
-        1 for b in semua_data
-        if b.status == 'approved'
-    )
-
-    stat = {
-        'total': total,
-        'ok': n_ok,
-        'no': total - n_ok,
-        'rate': round(n_ok * 100 / total) if total else 0
-    }
-
-    # Label periode
-    nama_bulan = NAMA_BULAN[int(bulan) - 1] if bulan else ''
-
-    if bulan and tahun:
-        periode = f"{nama_bulan} {tahun}"
-    elif tahun:
-        periode = tahun
-    elif bulan:
-        periode = nama_bulan
+        periode = f"Tahun {tahun}"
+    elif bln:
+        periode = f"Bulan {NAMA_BULAN[int(bln) - 1]} (semua tahun)"
     else:
         periode = 'Semua periode'
 
     return render_template(
         'laporan_fakultas.html',
-        data=data,
-        stat=stat,
-        status=status,
-        bulan=bulan,
-        tahun=tahun,
+        data=data, stat=stat, status=status,
+        tahun=tahun, bln=bln, ruangan=ruangan,
         tahun_opsi=tahun_opsi,
+        bulan_opsi=[(str(i + 1), n) for i, n in enumerate(NAMA_BULAN)],
+        ruangan_opsi=ruangan_opsi,
         periode=periode,
         dicetak=datetime.now().strftime('%d-%m-%Y %H:%M'),
         title="Laporan Peminjaman"
@@ -1290,7 +1228,10 @@ def fakultas_laporan_export():
     import csv, io
     from flask import Response
 
-    data = ambil_laporan_fakultas(request.args.get('bulan', ''), request.args.get('status', 'all'))
+    data = ambil_laporan_fakultas(request.args.get('tahun', ''),
+                                  request.args.get('bln', ''),
+                                  request.args.get('status', 'all'),
+                                  request.args.get('ruangan', ''))
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=';')
     w.writerow(['No', 'Nama Pengaju', 'Ruangan', 'Kegiatan', 'Tanggal',
