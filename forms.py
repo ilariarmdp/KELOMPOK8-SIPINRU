@@ -1,3 +1,4 @@
+
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
 
@@ -6,51 +7,80 @@ from wtforms import (
     SelectField,
     TextAreaField,
     SubmitField,
-    IntegerField
+    IntegerField,
+    PasswordField
 )
 
-from wtforms.validators import DataRequired, Email, Length, ValidationError, Regexp, NumberRange
+from wtforms.validators import (
+    DataRequired, Email, Length, ValidationError,
+    Regexp, NumberRange
+)
 from wtforms.fields import DateTimeLocalField
+
 
 # =========================
 # AUTH
 # =========================
 class RegisterForm(FlaskForm):
-    username = StringField('Username', validators=[DataRequired(), Length(min=3)])
-    email = StringField('Email', validators=[DataRequired(), Email()])
-    password = StringField('Password', validators=[DataRequired(), Length(min=6)])
+    username = StringField(
+        'Username',
+        validators=[DataRequired(), Length(min=3)]
+    )
+    email = StringField(
+        'Email',
+        validators=[DataRequired(), Email()]
+    )
+    password = StringField(
+        'Password',
+        validators=[DataRequired(), Length(min=6)]
+    )
     submit = SubmitField('Daftar')
 
 
 class LoginForm(FlaskForm):
-    email = StringField('Email', validators=[DataRequired(), Email()])
-    password = StringField('Password', validators=[DataRequired()])
+    email = StringField(
+        'Email',
+        validators=[DataRequired(), Email()]
+    )
+    password = StringField(
+        'Password',
+        validators=[DataRequired()]
+    )
     submit = SubmitField('Login')
 
 
 # =========================
 # BOOKING
 # =========================
-
 ALLOWED_FILE_EXTENSIONS = ['jpg', 'png', 'pdf']
 
+
 class BookingForm(FlaskForm):
-    nama_pengaju = StringField('Nama Pengaju', validators=[DataRequired()])
+    nama_pengaju = StringField(
+        'Nama Pengaju',
+        validators=[DataRequired()]
+    )
+
     nim_nip = StringField(
-    'NIM / NIP',
-    validators=[
-        DataRequired(),
-        Regexp(r'^[0-9]+$', message='NIM/NIP harus berupa angka.')
-    ]
-)
+        'NIM / NIP',
+        validators=[
+            DataRequired(),
+            Regexp(r'^[0-9]+$', message='NIM/NIP harus berupa angka.')
+        ]
+    )
+
     no_telepon = StringField(
-    'No Telepon',
-    validators=[
-        DataRequired(),
-        Regexp(r'^[0-9]+$', message='Nomor telepon harus berupa angka.')
-    ]
-)
-    email = StringField('Email', validators=[DataRequired(), Email()])
+        'No Telepon',
+        validators=[
+            DataRequired(),
+            Regexp(r'^[0-9]+$', message='Nomor telepon harus berupa angka.')
+        ]
+    )
+
+    email = StringField(
+        'Email',
+        validators=[DataRequired(), Email()]
+    )
 
     jenis_kelamin = SelectField(
         'Jenis Kelamin',
@@ -77,7 +107,10 @@ class BookingForm(FlaskForm):
         validators=[DataRequired()]
     )
 
-    kegiatan = StringField('Kegiatan', validators=[DataRequired()])
+    kegiatan = StringField(
+        'Kegiatan',
+        validators=[DataRequired()]
+    )
 
     start_time = DateTimeLocalField(
         'Waktu Mulai',
@@ -103,12 +136,11 @@ class BookingForm(FlaskForm):
         validators=[
             DataRequired(),
             FileAllowed(ALLOWED_FILE_EXTENSIONS)
-]
+        ]
     )
 
     submit = SubmitField('Ajukan Peminjaman')
 
-    # DOMAIN CHECK: Validasi NIM mahasiswa
     def validate_nim_nip(self, field):
         if self.status_pengaju.data == 'Mahasiswa':
             nim = (field.data or '').strip()
@@ -132,7 +164,10 @@ class RuanganForm(FlaskForm):
         'Kapasitas',
         validators=[
             DataRequired(),
-            NumberRange(min=1, message='Kapasitas harus berupa angka minimal 1.')
+            NumberRange(
+                min=1,
+                message='Kapasitas harus berupa angka minimal 1.'
+            )
         ]
     )
 
@@ -152,3 +187,60 @@ class RuanganForm(FlaskForm):
     )
 
     submit = SubmitField('Simpan')
+
+
+# =========================
+# USER (ADMIN)
+# =========================
+class AdminUserForm(FlaskForm):
+    username = StringField(
+        'Username',
+        validators=[
+            DataRequired(),
+            Length(min=3, max=150)
+        ]
+    )
+
+    email = StringField(
+        'Email',
+        validators=[
+            DataRequired(),
+            Email(),
+            Length(max=150)
+        ]
+    )
+
+    role = SelectField(
+        'Role',
+        choices=[
+            ('user', 'Mahasiswa'),
+            ('fakultas', 'Fakultas'),
+            ('admin', 'Admin')
+        ],
+        validators=[DataRequired()]
+    )
+
+    nama_lengkap = StringField(
+        'Nama Lengkap',
+        validators=[Length(max=150)]
+    )
+
+    nim_nip = StringField(
+        'NIM / NIP',
+        validators=[Length(max=50)]
+    )
+
+    prodi = StringField(
+        'Program Studi',
+        validators=[Length(max=100)]
+    )
+
+    no_hp = StringField(
+        'Nomor HP',
+        validators=[Length(max=20)]
+    )
+
+    password = PasswordField(
+        'Password',
+        validators=[Length(max=128)]
+    )

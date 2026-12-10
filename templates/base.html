@@ -6,7 +6,8 @@
   <title>{{ title or "SIPINRU" }}</title>
 
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
-
+  <link rel="stylesheet" href="{{ url_for('static', filename='loading.css') }}">
+  <script src="{{ url_for('static', filename='loading.js') }}" defer></script>
   <!-- FONT -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -459,7 +460,7 @@
           <a href="{{ url_for('data_ruangan') }}" class="{{ 'active' if request.endpoint=='data_ruangan' }}">🏢 Data Ruangan</a>
           <a href="{{ url_for('admin') }}" class="{{ 'active' if request.endpoint=='admin' }}">✅ Validasi Data Pengajuan</a>
           <a href="{{ url_for('admin_notifikasi') }}" class="{{ 'active' if request.endpoint=='admin_notifikasi' }}">🔔 Notifikasi <span class="nav-badge js-pending" {% if not admin_pending %}hidden{% endif %}>{{ admin_pending|default(0) }}</span></a>
-          <a href="{{ url_for('jadwal') }}" class="{{ 'active' if request.endpoint=='jadwal' }}">📅 Jadwal Ruangan</a>
+          <a href="{{ url_for('jadwal_admin') }}" class="{{ 'active' if request.endpoint=='jadwal_admin' }}">📅 Jadwal Ruangan</a>
           <a href="{{ url_for('laporan_peminjaman') }}" class="{{ 'active' if request.endpoint=='laporan_peminjaman' }}">📊 Laporan Peminjaman</a>
           <hr>
           <a href="{{ url_for('logout') }}">↩️ Logout</a>

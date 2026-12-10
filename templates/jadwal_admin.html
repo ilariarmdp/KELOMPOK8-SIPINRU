@@ -1,61 +1,428 @@
+
 {% extends "base.html" %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='admin_pages.css') }}">
 <style>
-  .ap .jd-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 22px; margin-bottom: 30px; }
+  .ap .jd-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: 22px;
+    margin-bottom: 30px;
+  }
+
   .ap .jd-card { padding: 24px; }
   .ap .jd-h2 { margin: 0; font-size: 18px; font-weight: 700; color: var(--navy); }
   .ap .jd-sec { margin: 0 0 14px; }
 
-  /* jam langsung */
-  .ap .jd-clock { display: inline-flex; align-items: center; gap: 9px; font-variant-numeric: tabular-nums; }
-  .ap .jd-live { width: 8px; height: 8px; border-radius: 50%; background: #22a05a; animation: apPing 2s infinite; }
-
-  /* kalender */
-  .ap .jd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
-  .ap .jd-nav { display: flex; align-items: center; gap: 8px; }
-  .ap .jd-nb {
-    width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 12px;
-    background: var(--blue-soft); color: var(--navy); cursor: pointer; transition: background .18s, color .18s;
+  /* Jam langsung */
+  .ap .jd-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-variant-numeric: tabular-nums;
   }
-  .ap .jd-nb:hover { background: var(--navy); color: #fff; }
-  .ap .jd-nb svg { width: 18px; height: 18px; }
-  .ap .jd-today-btn { width: auto; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600; }
-  .ap .jd-week, .ap .jd-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-  .ap .jd-week span { padding-bottom: 6px; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+
+  .ap .jd-live {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22a05a;
+    animation: apPing 2s infinite;
+  }
+
+  /* Kalender */
+  .ap .jd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .ap .jd-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ap .jd-nb {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 12px;
+    background: var(--blue-soft);
+    color: var(--navy);
+    cursor: pointer;
+    transition: background .18s, color .18s;
+  }
+
+  .ap .jd-nb:hover {
+    background: var(--navy);
+    color: #fff;
+  }
+
+  .ap .jd-nb svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ap .jd-today-btn {
+    width: auto;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .ap .jd-week,
+  .ap .jd-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+
+  .ap .jd-week span {
+    padding-bottom: 6px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
   .ap .jd-day {
-    min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-    border: 0; border-radius: 14px; background: transparent; color: var(--text); font: inherit; font-size: 14.5px; cursor: pointer;
+    min-height: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14.5px;
+    cursor: pointer;
     transition: background .15s ease;
   }
-  .ap .jd-day:hover { background: var(--blue-soft); }
-  .ap .jd-day.is-today { box-shadow: inset 0 0 0 2px var(--amber-2); font-weight: 700; }
-  .ap .jd-day.is-sel { background: var(--navy); color: #fff; }
-  .ap .jd-day.is-blank { visibility: hidden; pointer-events: none; }
-  .ap .jd-day:focus-visible, .ap .jd-nb:focus-visible { outline: 3px solid rgba(245, 181, 46, .8); outline-offset: 2px; }
-  .ap .jd-dots { display: flex; gap: 3px; height: 6px; }
-  .ap .jd-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--amber-2); }
-  .ap .jd-legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 16px; font-size: 12.5px; color: var(--muted); }
-  .ap .jd-legend span { display: inline-flex; align-items: center; gap: 7px; }
-  .ap .jd-legend .l-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber-2); }
-  .ap .jd-legend .l-ring { width: 14px; height: 14px; border-radius: 5px; box-shadow: inset 0 0 0 2px var(--amber-2); }
 
-  /* agenda hari terpilih */
+  .ap .jd-day:hover { background: var(--blue-soft); }
+
+  .ap .jd-day.is-today {
+    box-shadow: inset 0 0 0 2px var(--amber-2);
+    font-weight: 700;
+  }
+
+  .ap .jd-day.is-sel {
+    background: var(--navy);
+    color: #fff;
+  }
+
+  .ap .jd-day.is-blank {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .ap .jd-day:focus-visible,
+  .ap .jd-nb:focus-visible {
+    outline: 3px solid rgba(245, 181, 46, .8);
+    outline-offset: 2px;
+  }
+
+  .ap .jd-dots {
+    display: flex;
+    gap: 3px;
+    height: 6px;
+  }
+
+  .ap .jd-dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amber-2);
+  }
+
+  .ap .jd-legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .ap .jd-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .ap .jd-legend .l-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber-2);
+  }
+
+  .ap .jd-legend .l-ring {
+    width: 14px;
+    height: 14px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 2px var(--amber-2);
+  }
+
+  /* Agenda hari terpilih */
   .ap .jd-agenda { display: flex; flex-direction: column; }
-  .ap .jd-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; overflow-y: auto; max-height: 420px; }
-  .ap .jd-ev { padding: 14px 16px; border-radius: 16px; background: #f7f9fd; border: 1px solid var(--border); border-left: 5px solid #c5cbd8; }
-  .ap .jd-ev.s-live { border-left-color: #22a05a; background: #f3fbf6; }
+
+  .ap .jd-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+    overflow-y: auto;
+    max-height: 420px;
+  }
+
+  .ap .jd-ev {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #f7f9fd;
+    border: 1px solid var(--border);
+    border-left: 5px solid #c5cbd8;
+  }
+
+  .ap .jd-ev.s-live {
+    border-left-color: #22a05a;
+    background: #f3fbf6;
+  }
+
   .ap .jd-ev.s-next { border-left-color: var(--amber-2); }
-  .ap .jd-ev-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-  .ap .jd-time { font-size: 14px; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
-  .ap .jd-ev-t { font-size: 15px; font-weight: 600; color: var(--text); }
-  .ap .jd-ev-m { margin-top: 2px; font-size: 13px; color: var(--muted); }
-  .ap .jd-none { margin: 22px 0 0; padding: 28px 12px; text-align: center; border-radius: 16px; background: #f7f9fd; color: var(--muted); font-size: 14px; }
+
+  .ap .jd-ev-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .ap .jd-time {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ap .jd-ev-t {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .ap .jd-ev-m {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .ap .jd-none {
+    margin: 22px 0 0;
+    padding: 28px 12px;
+    text-align: center;
+    border-radius: 16px;
+    background: #f7f9fd;
+    color: var(--muted);
+    font-size: 14px;
+  }
 
   .ap .ap-table tbody tr.is-live { background: #f3fbf6; }
 
-  @media (max-width: 900px) { .ap .jd-grid { grid-template-columns: minmax(0, 1fr); } }
+  /* Tambah / edit / hapus + loading */
+  .ap .jd-add {
+    border: 0;
+    border-radius: 12px;
+    padding: 10px 16px;
+    background: var(--navy);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ap .jd-act { display: flex; gap: 6px; }
+
+  .ap .jd-mini {
+    border: 0;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--blue-soft);
+    color: var(--navy);
+  }
+
+  .ap .jd-mini.del {
+    background: #fdecec;
+    color: #b3261e;
+  }
+
+  .ap button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+  }
+
+  .ap .jd-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: none;
+    place-items: center;
+    background: rgba(10,20,50,.45);
+    padding: 16px;
+  }
+
+  .ap .jd-modal.open { display: grid; }
+
+  .ap .jd-box {
+    width: min(460px, 100%);
+    background: #fff;
+    border-radius: 20px;
+    padding: 24px;
+    display: grid;
+    gap: 12px;
+  }
+
+  .ap .jd-box h3 {
+    margin: 0;
+    color: var(--navy);
+  }
+
+  .ap .jd-box label {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .ap .jd-box input,
+  .ap .jd-box select {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font: inherit;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Indikator field wajib */
+  .ap .jd-required {
+    color: #dc2626;
+    font-weight: 700;
+    margin-left: 2px;
+  }
+
+  .ap .jd-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .ap .jd-btns {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .ap .jd-msg {
+    min-height: 18px;
+    font-size: 13px;
+    color: #b3261e;
+  }
+
+  /* Toast */
+  .ap .jd-toast {
+    position: fixed;
+    top: calc(var(--topbar-h) + 12px);
+    right: 24px;
+    z-index: 1200;
+    min-width: 260px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-weight: 600;
+    text-align: center;
+    display: none;
+    background: #dcfce7;
+    color: #14532d;
+    box-shadow: 0 8px 20px rgba(0,0,0,.08);
+    transition: opacity .5s ease;
+  }
+
+  .ap .jd-toast.err {
+    background: #fee2e2;
+    color: #7f1d1d;
+  }
+
+  @media (max-width: 640px) {
+    .ap .jd-toast {
+      left: 16px;
+      right: 16px;
+      min-width: 0;
+    }
+  }
+
+  .ap .jd-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    background: rgba(255,255,255,.75);
+    font-weight: 600;
+    color: var(--navy);
+    text-align: center;
+  }
+
+  .ap .jd-loading[hidden] { display: none; }
+
+  .ap .jd-spin {
+    width: 36px;
+    height: 36px;
+    border: 4px solid #d6deef;
+    border-top-color: var(--navy);
+    border-radius: 50%;
+    animation: jdspin .8s linear infinite;
+    margin: 0 auto 10px;
+  }
+
+  .ap .jd-btn-spin {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-right: 6px;
+    border: 2px solid rgba(255,255,255,.5);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: jdspin .8s linear infinite;
+    vertical-align: -1px;
+  }
+
+  @keyframes jdspin {
+    to { transform: rotate(360deg); }
+  }
+
+  @media (max-width: 900px) {
+    .ap .jd-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   @media (max-width: 520px) {
     .ap .jd-card { padding: 18px 14px; }
     .ap .jd-day { min-height: 44px; font-size: 13.5px; }
@@ -66,6 +433,7 @@
 
 {% block content %}
 {% set hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'] %}
+
 <div class="ap">
 
   <header class="ap-top">
@@ -76,12 +444,13 @@
 
   <div class="ap-bar">
     <span class="ap-count">{{ jadwal|length }} jadwal disetujui</span>
+    <button type="button" class="jd-add" id="jd-add">+ Tambah Jadwal</button>
     <span class="ap-count jd-clock"><i class="jd-live"></i><span id="jd-clock">--</span></span>
   </div>
 
   <section class="jd-grid">
 
-    {# ===== Kalender bulanan ===== #}
+    <!-- Kalender bulanan -->
     <div class="ap-card jd-card">
       <div class="jd-head">
         <h2 class="jd-h2" id="jd-month">Bulan</h2>
@@ -95,15 +464,20 @@
           </button>
         </div>
       </div>
-      <div class="jd-week" aria-hidden="true"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+
+      <div class="jd-week" aria-hidden="true">
+        <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+      </div>
+
       <div class="jd-days" id="jd-days"></div>
+
       <div class="jd-legend">
         <span><i class="l-dot"></i> Ada kegiatan</span>
         <span><i class="l-ring"></i> Hari ini</span>
       </div>
     </div>
 
-    {# ===== Agenda hari yang dipilih ===== #}
+    <!-- Agenda hari yang dipilih -->
     <div class="ap-card jd-card jd-agenda">
       <div class="jd-head" style="margin-bottom:0">
         <h2 class="jd-h2" id="jd-ag-title">Agenda</h2>
@@ -114,8 +488,9 @@
 
   </section>
 
-  {# ===== Semua jadwal ===== #}
+  <!-- Semua jadwal -->
   <h2 class="jd-h2 jd-sec">Semua jadwal</h2>
+
   <div class="ap-card">
     <div class="ap-scroll">
       <table class="ap-table">
@@ -129,15 +504,20 @@
             <th>Kegiatan</th>
             <th>Penyelenggara</th>
             <th>Status</th>
+            <th>Aksi</th>
           </tr>
         </thead>
+
         <tbody id="jd-body">
           {% for item in jadwal %}
-          <tr data-start="{{ item.start_time.strftime('%Y-%m-%dT%H:%M') }}"
+          <tr data-id="{{ item.id }}"
+              data-room-id="{{ item.room_id }}"
+              data-start="{{ item.start_time.strftime('%Y-%m-%dT%H:%M') }}"
               data-end="{{ item.end_time.strftime('%Y-%m-%dT%H:%M') }}"
               data-room="{{ item.room.name }}"
               data-kegiatan="{{ item.kegiatan }}"
               data-host="{{ item.nama_pengaju }}">
+
             <td class="c-no">{{ loop.index }}</td>
             <td class="ap-name">{{ item.room.name }}</td>
             <td>{{ hari[item.start_time.strftime('%w')|int] }}</td>
@@ -146,10 +526,18 @@
             <td>{{ item.kegiatan }}</td>
             <td class="ap-muted">{{ item.nama_pengaju }}</td>
             <td class="jd-st"></td>
+
+            <td>
+              <div class="jd-act">
+                <button type="button" class="jd-mini jd-edit">Edit</button>
+                <button type="button" class="jd-mini del jd-del">Hapus</button>
+              </div>
+            </td>
           </tr>
+
           {% else %}
           <tr>
-            <td colspan="8" class="ap-empty">Belum ada jadwal ruangan.</td>
+            <td colspan="9" class="ap-empty">Belum ada jadwal ruangan.</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -157,39 +545,163 @@
     </div>
   </div>
 
+  <!-- Loading dan toast -->
+  <div class="jd-loading" id="jd-loading">
+    <div>
+      <div class="jd-spin"></div>
+      <span id="jd-loading-text">Memuat jadwal...</span>
+    </div>
+  </div>
+
+  <div class="jd-toast" id="jd-toast"></div>
+
+  <!-- Modal tambah / edit jadwal -->
+
+<!-- Modal tambah / edit jadwal -->
+<div class="jd-modal" id="jd-form-modal">
+  <div class="jd-box">
+
+    <h3 id="jd-form-title">Tambah Jadwal</h3>
+
+    <label>
+      <span>Ruangan <span class="jd-required">*</span></span>
+      <select id="f-room" required>
+        {% for r in rooms %}
+        <option value="{{ r.id }}">{{ r.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      <span>Tanggal <span class="jd-required">*</span></span>
+      <input type="date" id="f-tanggal" required>
+    </label>
+
+    <div class="jd-row">
+      <label>
+        <span>Jam mulai <span class="jd-required">*</span></span>
+        <input type="time" id="f-mulai" required>
+      </label>
+
+      <label>
+        <span>Jam selesai <span class="jd-required">*</span></span>
+        <input type="time" id="f-selesai" required>
+      </label>
+    </div>
+
+    <label>
+      <span>Kegiatan <span class="jd-required">*</span></span>
+      <input type="text" id="f-kegiatan" maxlength="150" required>
+    </label>
+
+    <label>
+      <span>Penyelenggara <span class="jd-required">*</span></span>
+      <input type="text" id="f-host" maxlength="150" required>
+    </label>
+
+    <div class="jd-msg" id="f-msg"></div>
+
+    <div class="jd-btns">
+      <button type="button" class="jd-mini" id="f-batal">Batal</button>
+      <button type="button" class="jd-add" id="f-simpan">Simpan</button>
+    </div>
+
+  </div>
+</div>
+
+  <!-- Modal hapus jadwal -->
+  <div class="jd-modal" id="jd-del-modal">
+    <div class="jd-box">
+      <h3>Hapus Jadwal?</h3>
+      <p id="jd-del-info" style="margin:0"></p>
+      <div class="jd-msg" id="d-msg"></div>
+
+      <div class="jd-btns">
+        <button type="button" class="jd-mini" id="d-batal">Batal</button>
+        <button type="button" class="jd-mini del" id="d-ya">Ya</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
 (function () {
-  var MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-  var DAYS = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+  var MONTHS = [
+    "Januari", "Februari", "Maret", "April",
+    "Mei", "Juni", "Juli", "Agustus",
+    "September", "Oktober", "November", "Desember"
+  ];
 
-  function pad(n) { return n < 10 ? "0" + n : "" + n; }
-  function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-  function parse(s) { var p = s.split(/[-T:]/); return new Date(+p[0], +p[1] - 1, +p[2], +p[3], +p[4]); }
-  function hm(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  var DAYS = [
+    "Minggu", "Senin", "Selasa",
+    "Rabu", "Kamis", "Jumat", "Sabtu"
+  ];
+
+  function pad(n) {
+    return n < 10 ? "0" + n : "" + n;
+  }
+
+  function key(d) {
+    return d.getFullYear() + "-" +
+      pad(d.getMonth() + 1) + "-" +
+      pad(d.getDate());
+  }
+
+  function parse(s) {
+    var p = s.split(/[-T:]/);
+    return new Date(
+      +p[0], +p[1] - 1, +p[2], +p[3], +p[4]
+    );
+  }
+
+  function hm(d) {
+    return pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
+
     if (cls) e.className = cls;
     if (text !== undefined) e.textContent = text;
+
     return e;
   }
 
-  // ---- baca data dari tabel ----
+  // ---- Baca data dari tabel ----
   var events = [];
+
   document.querySelectorAll("#jd-body tr[data-start]").forEach(function (r) {
     events.push({
-      start: parse(r.dataset.start), end: parse(r.dataset.end),
-      room: r.dataset.room, title: r.dataset.kegiatan, host: r.dataset.host, row: r
+      start: parse(r.dataset.start),
+      end: parse(r.dataset.end),
+      room: r.dataset.room,
+      title: r.dataset.kegiatan,
+      host: r.dataset.host,
+      row: r
     });
   });
-  events.sort(function (a, b) { return a.start - b.start; });
 
-  // ---- kelompokkan per tanggal (termasuk kegiatan lintas hari) ----
+  events.sort(function (a, b) {
+    return a.start - b.start;
+  });
+
+  // ---- Kelompokkan per tanggal ----
   var byDay = {};
+
   events.forEach(function (ev) {
-    var d = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
-    var last = new Date(ev.end.getFullYear(), ev.end.getMonth(), ev.end.getDate());
+    var d = new Date(
+      ev.start.getFullYear(),
+      ev.start.getMonth(),
+      ev.start.getDate()
+    );
+
+    var last = new Date(
+      ev.end.getFullYear(),
+      ev.end.getMonth(),
+      ev.end.getDate()
+    );
+
     for (var i = 0; i < 31 && d <= last; i++) {
       (byDay[key(d)] = byDay[key(d)] || []).push(ev);
       d.setDate(d.getDate() + 1);
@@ -197,11 +709,32 @@
   });
 
   function status(ev, now) {
-    if (now < ev.start) return { cls: "info", label: "Akan datang", card: "s-next" };
-    if (now <= ev.end)  return { cls: "ok",   label: "Berlangsung", card: "s-live" };
-    return { cls: "", label: "Selesai", card: "" };
+    if (now < ev.start) {
+      return {
+        cls: "info",
+        label: "Akan datang",
+        card: "s-next"
+      };
+    }
+
+    if (now <= ev.end) {
+      return {
+        cls: "ok",
+        label: "Berlangsung",
+        card: "s-live"
+      };
+    }
+
+    return {
+      cls: "",
+      label: "Selesai",
+      card: ""
+    };
   }
-  function pill(st) { return el("span", "ap-pill " + st.cls, st.label); }
+
+  function pill(st) {
+    return el("span", "ap-pill " + st.cls, st.label);
+  }
 
   var now = new Date();
   var todayKey = key(now);
@@ -211,27 +744,63 @@
   var daysBox = document.getElementById("jd-days");
 
   function renderCalendar() {
-    document.getElementById("jd-month").textContent = MONTHS[view.getMonth()] + " " + view.getFullYear();
-    daysBox.textContent = "";
-    var offset = (new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 6) % 7;
-    var total = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+    document.getElementById("jd-month").textContent =
+      MONTHS[view.getMonth()] + " " + view.getFullYear();
 
-    for (var b = 0; b < offset; b++) daysBox.appendChild(el("span", "jd-day is-blank"));
+    daysBox.textContent = "";
+
+    var offset = (
+      new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 6
+    ) % 7;
+
+    var total = new Date(
+      view.getFullYear(),
+      view.getMonth() + 1,
+      0
+    ).getDate();
+
+    for (var b = 0; b < offset; b++) {
+      daysBox.appendChild(el("span", "jd-day is-blank"));
+    }
 
     for (var n = 1; n <= total; n++) {
       var date = new Date(view.getFullYear(), view.getMonth(), n);
       var k = key(date);
       var list = byDay[k] || [];
-      var btn = el("button", "jd-day" + (k === todayKey ? " is-today" : "") + (k === selected ? " is-sel" : ""));
+
+      var btn = el(
+        "button",
+        "jd-day" +
+        (k === todayKey ? " is-today" : "") +
+        (k === selected ? " is-sel" : "")
+      );
+
       btn.type = "button";
-      btn.setAttribute("aria-label", n + " " + MONTHS[date.getMonth()] + (list.length ? ", " + list.length + " kegiatan" : ""));
+
+      btn.setAttribute(
+        "aria-label",
+        n + " " + MONTHS[date.getMonth()] +
+        (list.length ? ", " + list.length + " kegiatan" : "")
+      );
+
       btn.appendChild(el("span", "", n));
+
       var dots = el("span", "jd-dots");
-      for (var i = 0; i < Math.min(list.length, 3); i++) dots.appendChild(el("i"));
+
+      for (var i = 0; i < Math.min(list.length, 3); i++) {
+        dots.appendChild(el("i"));
+      }
+
       btn.appendChild(dots);
+
       btn.addEventListener("click", (function (kk) {
-        return function () { selected = kk; renderCalendar(); renderAgenda(); };
+        return function () {
+          selected = kk;
+          renderCalendar();
+          renderAgenda();
+        };
       })(k));
+
       daysBox.appendChild(btn);
     }
   }
@@ -239,76 +808,408 @@
   function renderAgenda() {
     var p = selected.split("-");
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
+
     document.getElementById("jd-ag-title").textContent =
-      (selected === todayKey ? "Hari ini, " : "") + DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()];
+      (selected === todayKey ? "Hari ini, " : "") +
+      DAYS[d.getDay()] + " " +
+      d.getDate() + " " +
+      MONTHS[d.getMonth()];
+
     var list = byDay[selected] || [];
-    document.getElementById("jd-ag-count").textContent = list.length + " kegiatan";
+
+    document.getElementById("jd-ag-count").textContent =
+      list.length + " kegiatan";
 
     var box = document.getElementById("jd-ag-list");
     box.textContent = "";
+
     if (!list.length) {
-      box.appendChild(el("p", "jd-none", "Tidak ada kegiatan pada tanggal ini. Semua ruangan kosong."));
+      box.appendChild(
+        el(
+          "p",
+          "jd-none",
+          "Tidak ada kegiatan pada tanggal ini. Semua ruangan kosong."
+        )
+      );
       return;
     }
+
     var cur = new Date();
+
     list.forEach(function (ev) {
       var st = status(ev, cur);
       var card = el("div", "jd-ev " + st.card);
       var top = el("div", "jd-ev-top");
-      top.appendChild(el("span", "jd-time", hm(ev.start) + " - " + hm(ev.end)));
+
+      top.appendChild(
+        el("span", "jd-time", hm(ev.start) + " - " + hm(ev.end))
+      );
+
       top.appendChild(pill(st));
       card.appendChild(top);
       card.appendChild(el("div", "jd-ev-t", ev.title));
-      card.appendChild(el("div", "jd-ev-m", ev.room + " \u2022 " + ev.host));
+
+      card.appendChild(
+        el("div", "jd-ev-m", ev.room + " \u2022 " + ev.host)
+      );
+
       box.appendChild(card);
     });
   }
 
   function renderTableStatus() {
     var cur = new Date();
+
     events.forEach(function (ev) {
       var st = status(ev, cur);
       var cell = ev.row.querySelector(".jd-st");
+
       cell.textContent = "";
       cell.appendChild(pill(st));
-      ev.row.classList.toggle("is-live", st.label === "Berlangsung");
+
+      ev.row.classList.toggle(
+        "is-live",
+        st.label === "Berlangsung"
+      );
     });
   }
 
-  // ---- tombol navigasi ----
-  document.getElementById("jd-prev").addEventListener("click", function () { view.setMonth(view.getMonth() - 1); renderCalendar(); });
-  document.getElementById("jd-next").addEventListener("click", function () { view.setMonth(view.getMonth() + 1); renderCalendar(); });
-  document.getElementById("jd-today").addEventListener("click", function () {
-    var t = new Date();
-    view = new Date(t.getFullYear(), t.getMonth(), 1);
-    selected = key(t);
-    renderCalendar(); renderAgenda();
+  // ---- Tombol navigasi ----
+  document.getElementById("jd-prev").addEventListener("click", function () {
+    view.setMonth(view.getMonth() - 1);
+    renderCalendar();
   });
 
-  // ---- jam langsung: status ikut berubah tanpa refresh ----
+  document.getElementById("jd-next").addEventListener("click", function () {
+    view.setMonth(view.getMonth() + 1);
+    renderCalendar();
+  });
+
+  document.getElementById("jd-today").addEventListener("click", function () {
+    var t = new Date();
+
+    view = new Date(t.getFullYear(), t.getMonth(), 1);
+    selected = key(t);
+
+    renderCalendar();
+    renderAgenda();
+  });
+
+  // ---- Jam langsung ----
   var clock = document.getElementById("jd-clock");
   var lastMinute = -1;
+
   function tick() {
     var t = new Date();
-    clock.textContent = DAYS[t.getDay()] + ", " + t.getDate() + " " + MONTHS[t.getMonth()] + " " + t.getFullYear() +
-      "  " + pad(t.getHours()) + ":" + pad(t.getMinutes()) + ":" + pad(t.getSeconds());
+
+    clock.textContent =
+      DAYS[t.getDay()] + ", " +
+      t.getDate() + " " +
+      MONTHS[t.getMonth()] + " " +
+      t.getFullYear() + "  " +
+      pad(t.getHours()) + ":" +
+      pad(t.getMinutes()) + ":" +
+      pad(t.getSeconds());
+
     if (t.getMinutes() !== lastMinute) {
       lastMinute = t.getMinutes();
-      if (key(t) !== todayKey) {          // ganti hari
-        if (selected === todayKey) selected = key(t);
+
+      if (key(t) !== todayKey) {
+        if (selected === todayKey) {
+          selected = key(t);
+        }
+
         todayKey = key(t);
         renderCalendar();
       }
+
       renderTableStatus();
       renderAgenda();
     }
   }
 
+  // ---- Tambah / edit / hapus jadwal ----
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
+
+  var mode = "tambah";
+  var editId = null;
+  var delId = null;
+  var busy = false;
+
+  function toast(msg, err) {
+    var t = $("jd-toast");
+
+    t.textContent = msg;
+    t.className = "jd-toast" + (err ? " err" : "");
+    t.style.opacity = "1";
+    t.style.display = "block";
+
+    setTimeout(function () {
+      t.style.opacity = "0";
+
+      setTimeout(function () {
+        t.style.display = "none";
+      }, 600);
+    }, 2000);
+  }
+
+  // Sukses: simpan pesan dan muat ulang halaman
+  function sukses(msg) {
+    try {
+      sessionStorage.setItem("jd-toast", msg);
+    } catch (_) {}
+
+    location.reload();
+  }
+
+  // Loading dan pengiriman data
+  function kirim(url, body, btn, label) {
+    if (busy) return Promise.resolve(null);
+
+    busy = true;
+    btn.disabled = true;
+
+    $("jd-loading-text").textContent = label;
+    $("jd-loading").hidden = false;
+
+    var minimal = new Promise(function (r) {
+      setTimeout(r, 600);
+    });
+
+    var req = fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body || {})
+    })
+      .then(function (r) {
+        return r.json().catch(function () {
+          return {
+            ok: false,
+            message: "Respons server tidak valid"
+          };
+        });
+      })
+      .catch(function () {
+        return {
+          ok: false,
+          message: "Koneksi gagal, coba lagi"
+        };
+      });
+
+    return Promise.all([req, minimal]).then(function (h) {
+      var res = h[0];
+
+      busy = false;
+      btn.disabled = false;
+
+      if (!res.ok) {
+        $("jd-loading").hidden = true;
+      }
+
+      return res;
+    });
+  }
+
+  function ambilForm() {
+    return {
+      room_id: $("f-room").value,
+      tanggal: $("f-tanggal").value,
+      mulai: $("f-mulai").value,
+      selesai: $("f-selesai").value,
+      kegiatan: $("f-kegiatan").value,
+      nama_pengaju: $("f-host").value
+    };
+  }
+
+  function bukaForm(m, row) {
+    mode = m;
+    editId = row ? row.dataset.id : null;
+
+    $("f-msg").textContent = "";
+
+    $("jd-form-title").textContent =
+      m === "edit" ? "Edit Jadwal" : "Tambah Jadwal";
+
+    var s = row ? row.dataset.start : "";
+    var e = row ? row.dataset.end : "";
+
+    if (row) {
+      $("f-room").value = row.dataset.roomId;
+    } else if ($("f-room").options.length > 0) {
+      $("f-room").selectedIndex = 0;
+    }
+
+    $("f-tanggal").value = s.slice(0, 10);
+    $("f-mulai").value = s.slice(11);
+    $("f-selesai").value = e.slice(11);
+
+    $("f-kegiatan").value =
+      row ? row.dataset.kegiatan : "";
+
+    $("f-host").value =
+      row ? row.dataset.host : "";
+
+    $("jd-form-modal").classList.add("open");
+  }
+
+  $("jd-add").onclick = function () {
+    bukaForm("tambah");
+  };
+
+  $("f-batal").onclick = function () {
+    if (!busy) {
+      $("jd-form-modal").classList.remove("open");
+    }
+  };
+
+  // ---- Validasi dan simpan jadwal ----
+  $("f-simpan").onclick = function () {
+    var form = ambilForm();
+
+    var requiredFields = [
+      {
+        id: "f-room",
+        value: form.room_id,
+        label: "Ruangan"
+      },
+      {
+        id: "f-tanggal",
+        value: form.tanggal,
+        label: "Tanggal"
+      },
+      {
+        id: "f-mulai",
+        value: form.mulai,
+        label: "Jam mulai"
+      },
+      {
+        id: "f-selesai",
+        value: form.selesai,
+        label: "Jam selesai"
+      },
+      {
+        id: "f-kegiatan",
+        value: form.kegiatan,
+        label: "Kegiatan"
+      },
+      {
+        id: "f-host",
+        value: form.nama_pengaju,
+        label: "Penyelenggara"
+      }
+    ];
+
+    for (var i = 0; i < requiredFields.length; i++) {
+      var field = requiredFields[i];
+
+      if (!field.value || !String(field.value).trim()) {
+        $("f-msg").textContent =
+          field.label + " wajib diisi.";
+
+        $(field.id).focus();
+        return;
+      }
+    }
+
+    // Validasi jam mulai dan selesai
+    if (form.selesai <= form.mulai) {
+      $("f-msg").textContent =
+        "Jam selesai harus lebih besar dari jam mulai.";
+
+      $("f-selesai").focus();
+      return;
+    }
+
+    $("f-msg").textContent = "";
+
+    var url = mode === "edit"
+      ? "/admin/jadwal/" + editId + "/edit"
+      : "/admin/jadwal/tambah";
+
+    kirim(
+      url,
+      form,
+      $("f-simpan"),
+      "Menyimpan..."
+    ).then(function (res) {
+      if (!res) return;
+
+      if (res.ok) {
+        sukses(res.message);
+      } else {
+        $("f-msg").textContent = res.message;
+      }
+    });
+  };
+
+  // ---- Edit jadwal ----
+  document.querySelectorAll(".jd-edit").forEach(function (b) {
+    b.onclick = function () {
+      bukaForm("edit", b.closest("tr"));
+    };
+  });
+
+  // ---- Hapus jadwal ----
+  document.querySelectorAll(".jd-del").forEach(function (b) {
+    b.onclick = function () {
+      var r = b.closest("tr");
+
+      delId = r.dataset.id;
+      $("d-msg").textContent = "";
+
+      $("jd-del-info").textContent =
+        r.dataset.kegiatan + " - " + r.dataset.room;
+
+      $("jd-del-modal").classList.add("open");
+    };
+  });
+
+  $("d-batal").onclick = function () {
+    if (!busy) {
+      $("jd-del-modal").classList.remove("open");
+    }
+  };
+
+  $("d-ya").onclick = function () {
+    kirim(
+      "/admin/jadwal/" + delId + "/hapus",
+      {},
+      $("d-ya"),
+      "Menghapus..."
+    ).then(function (res) {
+      if (!res) return;
+
+      if (res.ok) {
+        sukses(res.message);
+      } else {
+        $("d-msg").textContent = res.message;
+      }
+    });
+  };
+
+  // ---- Inisialisasi ----
   renderCalendar();
   renderAgenda();
   renderTableStatus();
+
   tick();
   setInterval(tick, 1000);
+
+  $("jd-loading").hidden = true;
+
+  try {
+    var pesan = sessionStorage.getItem("jd-toast");
+
+    if (pesan) {
+      sessionStorage.removeItem("jd-toast");
+      toast(pesan);
+    }
+  } catch (_) {}
+
 })();
 </script>
 {% endblock %}
