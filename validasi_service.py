@@ -1,5 +1,16 @@
 from models import db, Booking
 
+# Status pengajuan
+STATUS_PENDING = 'pending'
+STATUS_APPROVED_ADMIN = 'approved_admin'
+STATUS_APPROVED = 'approved'
+STATUS_REJECTED = 'rejected'
+STATUS_REJECTED_FAKULTAS = 'rejected_fakultas'
+
+# Aksi dari form validasi
+AKSI_SETUJU = 'approve'
+AKSI_TOLAK = 'reject'
+
 
 class ValidasiError(Exception):
     """Kesalahan pada proses validasi pengajuan."""
@@ -24,9 +35,9 @@ class ValidasiService:
         if booking.status != self.STATUS_MASUK:
             raise ValidasiError("Pengajuan ini tidak berada pada tahap validasi Anda.")
 
-        if aksi == 'approve':
+        if aksi == AKSI_SETUJU:
             booking.set_status(self.STATUS_SETUJU)
-        elif aksi == 'reject':
+        elif aksi == AKSI_TOLAK:
             booking.set_status(self.STATUS_TOLAK)
         else:
             raise ValidasiError(f"Aksi tidak dikenal: {aksi}")
@@ -37,12 +48,12 @@ class ValidasiService:
 
 
 class AdminValidasiService(ValidasiService):
-    STATUS_MASUK = 'pending'
-    STATUS_SETUJU = 'approved_admin'
-    STATUS_TOLAK = 'rejected'
+    STATUS_MASUK = STATUS_PENDING
+    STATUS_SETUJU = STATUS_APPROVED_ADMIN
+    STATUS_TOLAK = STATUS_REJECTED
 
 
 class FakultasValidasiService(ValidasiService):
-    STATUS_MASUK = 'approved_admin'
-    STATUS_SETUJU = 'approved'
-    STATUS_TOLAK = 'rejected_fakultas'
+    STATUS_MASUK = STATUS_APPROVED_ADMIN
+    STATUS_SETUJU = STATUS_APPROVED
+    STATUS_TOLAK = STATUS_REJECTED_FAKULTAS
