@@ -103,7 +103,7 @@
         <thead>
           <tr>
             <th>No</th><th class="t-left">Pemohon</th><th>Ruangan</th><th class="t-left">Kegiatan</th>
-            <th>Tanggal</th><th>Waktu</th><th class="t-left">Catatan</th><th>Status</th>
+            <th>Tanggal</th><th>Waktu</th><th class="t-left">Catatan</th><th>Status</th><th class="t-left">Alasan Penolakan</th>
           </tr>
         </thead>
         <tbody id="rpBody">
@@ -126,17 +126,22 @@
               <span class="rp-badge b-no">{{ ico('x') }} Ditolak</span>
               {% endif %}
             </td>
+            <td class="t-left rp-note">
+              {% if item.status == 'rejected_fakultas' and item.alasan_penolakan %}{{ item.alasan_penolakan }}{% else %}-{% endif %}
+            </td>
           </tr>
           {% else %}
-          <tr class="rp-none"><td colspan="8">
-            <div class="rp-empty">
-              <div class="rp-empty-ic">{{ ico('doc') }}</div>
-              <h3>Belum ada data laporan</h3>
-              <p>Pengajuan yang sudah diputuskan fakultas akan muncul di sini.</p>
-            </div>
-          </td></tr>
+          <tr class="rp-none">
+            <td colspan="9">
+              <div class="rp-empty">
+                <div class="rp-empty-ic">{{ ico('doc') }}</div>
+                <h3>Belum ada data laporan</h3>
+                <p>Tidak ada pengajuan untuk filter yang dipilih.</p>
+              </div>
+            </td>
+          </tr>
           {% endfor %}
-          <tr class="rp-none" id="rpNoResult" hidden><td colspan="8">
+          <tr class="rp-none" id="rpNoResult" hidden><td colspan="9">
             <div class="rp-empty">
               <div class="rp-empty-ic">{{ ico('search') }}</div>
               <h3>Tidak ditemukan</h3>
