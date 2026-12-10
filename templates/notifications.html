@@ -28,6 +28,18 @@
   .ap .nf-msg { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--text); }
   .ap .nf-note { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); font-style: italic; }
 
+  /* Alasan penolakan */
+  .ap .nf-reason {
+    margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+    background: #fff; border: 1px solid #f5c2c2; border-left: 4px solid #dc2626;
+  }
+  .ap .nf-reason-label {
+    display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase; color: #b30000;
+  }
+  .ap .nf-reason p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--text); white-space: pre-line; word-break: break-word; }
+  .ap .nf-reason.kosong p { color: var(--muted); font-style: italic; }
+
   @media (max-width: 520px) {
     .ap .nf-item { padding: 14px; gap: 12px; }
     .ap .nf-ic { width: 40px; height: 40px; font-size: 19px; }
@@ -86,6 +98,20 @@
             Pengajuan <strong>sedang menunggu validasi admin prodi</strong>.
           {% endif %}
         </p>
+
+        {% if booking.status in ('rejected', 'rejected_fakultas') %}
+          {% if booking.alasan_penolakan %}
+          <div class="nf-reason">
+            <span class="nf-reason-label">Alasan penolakan</span>
+            <p>{{ booking.alasan_penolakan }}</p>
+          </div>
+          {% else %}
+          <div class="nf-reason kosong">
+            <span class="nf-reason-label">Alasan penolakan</span>
+            <p>Tidak ada alasan yang dicantumkan.</p>
+          </div>
+          {% endif %}
+        {% endif %}
 
         {% if booking.notes %}
           <p class="nf-note">Catatan: {{ booking.notes }}</p>

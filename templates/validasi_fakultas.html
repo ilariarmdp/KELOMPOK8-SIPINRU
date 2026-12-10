@@ -74,6 +74,7 @@
       <form method="post" class="fkv-col fkv-actions">
         <input type="hidden" name="booking_id" value="{{ item.id }}">
         <input type="hidden" name="action" value="">
+        <input type="hidden" name="alasan" value="">
         <button type="button" class="fkv-btn fkv-ok" data-act="approve">{{ ico('check') }} Setujui</button>
         <button type="button" class="fkv-btn fkv-no" data-act="reject">{{ ico('x') }} Tolak</button>
       </form>
@@ -94,12 +95,19 @@
   </div>
 </div>
 
-{# ===== Modal konfirmasi ===== #}
+{# ===== Modal konfirmasi (untuk Tolak ada isian alasan) ===== #}
 <div class="fkv-modal" id="fkvModal" hidden>
   <div class="fkv-dialog" role="dialog" aria-modal="true">
     <div class="fkv-dialog-ic" id="fkvDlgIc"></div>
     <h3 id="fkvDlgTitle"></h3>
     <p id="fkvDlgDesc"></p>
+
+    <div class="fkv-reason" id="fkvReasonWrap" hidden>
+      <label for="fkvReason" class="fkv-reason-label">Alasan penolakan <span>*</span></label>
+      <textarea id="fkvReason" rows="4" maxlength="500" placeholder="Tulis alasan kenapa pengajuan ini ditolak..."></textarea>
+      <div class="fkv-reason-err" id="fkvReasonErr" hidden>Alasan penolakan wajib diisi</div>
+    </div>
+
     <div class="fkv-dialog-btn">
       <button type="button" class="fkv-btn fkv-cancel" id="fkvCancel">Batal</button>
       <button type="button" class="fkv-btn" id="fkvConfirm">Ya, lanjutkan</button>
@@ -201,8 +209,8 @@
 .fkv-modal { position:fixed; inset:0; z-index:2000; display:grid; place-items:center; padding:20px;
              background:rgba(11,45,92,.45); backdrop-filter:blur(5px); animation:fkvFade .25s ease; }
 .fkv-modal[hidden] { display:none; }
-.fkv-dialog { width:min(400px,100%); padding:30px 26px 24px; text-align:center; background:#fff; border-radius:24px;
-              box-shadow:0 30px 60px rgba(0,0,0,.28); animation:fkvPop .35s cubic-bezier(.2,.9,.3,1.2); }
+.fkv-dialog { width:min(420px,100%); padding:30px 26px 24px; text-align:center; background:#fff; border-radius:24px;
+              box-shadow:0 30px 60px rgba(0,0,0,.28); animation:fkvPop .35s cubic-bezier(.2,.9,.3,1.2); box-sizing:border-box; }
 .fkv-dialog-ic { width:62px; height:62px; margin:0 auto 14px; display:grid; place-items:center; border-radius:50%; }
 .fkv-dialog-ic .ic { width:30px; height:30px; }
 .fkv-dialog h3 { margin:0 0 6px; font-size:20px; color:var(--navy); }
@@ -214,6 +222,19 @@
 .fkv-go-no { background:#e11d48; color:#fff; }
 .is-ok .fkv-dialog-ic { background:var(--green-bg); color:var(--green); }
 .is-no .fkv-dialog-ic { background:var(--red-bg); color:#e11d48; }
+
+/* ---- Isian alasan penolakan ---- */
+.fkv-reason { margin:-6px 0 22px; text-align:left; }
+.fkv-reason[hidden] { display:none; }
+.fkv-reason-label { display:block; margin-bottom:6px; font-size:14px; font-weight:600; color:var(--navy); }
+.fkv-reason-label span { color:#e11d48; }
+.fkv-reason textarea { width:100%; box-sizing:border-box; padding:12px 14px; border:1.6px solid var(--line); border-radius:14px;
+                       font:inherit; font-size:14.5px; color:#1f2937; resize:vertical; outline:0;
+                       transition:border-color .2s, box-shadow .2s; }
+.fkv-reason textarea:focus { border-color:var(--navy); box-shadow:0 0 0 4px rgba(11,45,92,.12); }
+.fkv-reason textarea.invalid { border-color:#e11d48; box-shadow:0 0 0 4px rgba(225,29,72,.12); }
+.fkv-reason-err { margin-top:6px; font-size:13px; font-weight:600; color:var(--red); }
+.fkv-reason-err[hidden] { display:none; }
 
 /* ---- Responsif ---- */
 @media (max-width:1000px) {
@@ -271,6 +292,9 @@
   var title = document.getElementById("fkvDlgTitle");
   var desc = document.getElementById("fkvDlgDesc");
   var confirmBtn = document.getElementById("fkvConfirm");
+  var reasonWrap = document.getElementById("fkvReasonWrap");
+  var reasonBox = document.getElementById("fkvReason");
+  var reasonErr = document.getElementById("fkvReasonErr");
   var cur = null;
 
   var ICON_OK = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -290,14 +314,38 @@
       desc.textContent = (approve ? "Pengajuan \"" + nama + "\" akan disetujui dan masuk ke jadwal ruangan."
                                   : "Pengajuan \"" + nama + "\" akan ditolak dan mahasiswa akan diberi tahu.");
       confirmBtn.className = "fkv-btn " + (approve ? "fkv-go-ok" : "fkv-go-no");
+
+      // Isian alasan hanya muncul saat menolak
+      reasonWrap.hidden = approve;
+      reasonBox.value = "";
+      reasonBox.classList.remove("invalid");
+      reasonErr.hidden = true;
+
       modal.hidden = false;
-      confirmBtn.focus();
+      if (approve) { confirmBtn.focus(); } else { reasonBox.focus(); }
     });
+  });
+
+  reasonBox.addEventListener("input", function () {
+    reasonBox.classList.remove("invalid");
+    reasonErr.hidden = true;
   });
 
   confirmBtn.addEventListener("click", function () {
     if (!cur) return;
     var f = cur.form, card = cur.card;
+
+    if (cur.act === "reject") {
+      var teks = reasonBox.value.trim();
+      if (!teks) {
+        reasonBox.classList.add("invalid");
+        reasonErr.hidden = false;
+        reasonBox.focus();
+        return;
+      }
+      f.querySelector('input[name="alasan"]').value = teks;
+    }
+
     f.querySelector('input[name="action"]').value = cur.act;
     modal.hidden = true;
     card.classList.add("leaving");
