@@ -91,7 +91,7 @@
                             <form method="post" class="action-buttons">
                                 <input type="hidden" name="booking_id" value="{{ item.id }}">
                                 <button name="action" value="approve" class="btn-approve">✔ Setujui</button>
-                                <button name="action" value="reject" class="btn-reject">✖ Tolak</button>
+                                <button type="button" class="btn-reject" data-id="{{ item.id }}" data-nama="{{ item.nama_pengaju }}" data-kegiatan="{{ item.kegiatan }}">✖ Tolak</button>
                             </form>
                             {% else %}
                                 <span class="muted">-</span>
@@ -111,6 +111,27 @@
             </table>
         </div>
     </div>
+</div>
+
+{# ===== Modal alasan penolakan ===== #}
+<div class="rj-modal" id="rjModal" hidden>
+    <form method="post" class="rj-dialog" id="rjForm" role="dialog" aria-modal="true" aria-labelledby="rjTitle">
+        <input type="hidden" name="booking_id" id="rjBookingId">
+        <input type="hidden" name="action" value="reject">
+
+        <div class="rj-icon">✖</div>
+        <h3 id="rjTitle">Tolak pengajuan?</h3>
+        <p class="rj-sub" id="rjSub"></p>
+
+        <label for="rjAlasan" class="rj-label">Alasan penolakan <span>*</span></label>
+        <textarea id="rjAlasan" name="alasan" rows="4" maxlength="500" placeholder="Tulis alasan kenapa pengajuan ini ditolak..."></textarea>
+        <div class="rj-error" id="rjError" hidden>Alasan penolakan wajib diisi</div>
+
+        <div class="rj-actions">
+            <button type="button" class="rj-cancel" id="rjCancel">Batal</button>
+            <button type="submit" class="rj-send">Tolak pengajuan</button>
+        </div>
+    </form>
 </div>
 
 <style>
@@ -323,6 +344,62 @@
 .btn-reject  { background: #ffdcdc; color: #b30000; }
 .btn-approve:hover, .btn-reject:hover { filter: brightness(.95); transform: translateY(-1px); }
 
+/* ===== Modal alasan penolakan ===== */
+.rj-modal {
+    position: fixed; inset: 0; z-index: 2000;
+    display: grid; place-items: center;
+    padding: 20px;
+    background: rgba(11, 45, 92, .45);
+    backdrop-filter: blur(4px);
+}
+.rj-modal[hidden] { display: none; }
+.rj-dialog {
+    width: min(460px, 100%);
+    padding: 28px 26px 22px;
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, .28);
+    box-sizing: border-box;
+}
+.rj-icon {
+    width: 54px; height: 54px;
+    margin: 0 auto 12px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: #ffdcdc; color: #b30000;
+    font-size: 22px; font-weight: 700;
+}
+.rj-dialog h3 { margin: 0 0 6px; text-align: center; font-size: 20px; color: #0b2d5c; }
+.rj-sub { margin: 0 0 18px; text-align: center; font-size: 14px; color: #5f6b7a; line-height: 1.5; }
+.rj-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: #0b2d5c; }
+.rj-label span { color: #b30000; }
+.rj-dialog textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1.5px solid #dbe3ef;
+    border-radius: 14px;
+    font: inherit; font-size: 14.5px; color: #1f2937;
+    resize: vertical;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+.rj-dialog textarea:focus { border-color: #0f3a74; box-shadow: 0 0 0 4px rgba(15, 58, 116, .12); }
+.rj-dialog textarea.invalid { border-color: #e11d48; box-shadow: 0 0 0 4px rgba(225, 29, 72, .12); }
+.rj-error { margin-top: 6px; font-size: 13px; font-weight: 600; color: #b30000; }
+.rj-error[hidden] { display: none; }
+.rj-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.rj-cancel, .rj-send {
+    border: 0; cursor: pointer;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font: inherit; font-size: 14px; font-weight: 700;
+    transition: filter .15s, transform .1s;
+}
+.rj-cancel { background: #eef1f6; color: #374151; }
+.rj-send   { background: #e11d48; color: #fff; }
+.rj-cancel:hover, .rj-send:hover { filter: brightness(.95); transform: translateY(-1px); }
+
 @media (max-width: 768px) {
     .pengajuan-wrap { padding: 24px 16px 40px; }
     .pengajuan-wrap h2 { font-size: 28px; }
@@ -374,6 +451,48 @@
         input.value = '';
         applyFilter();
         input.focus();
+    });
+})();
+</script>
+
+<script>
+(function () {
+    var modal   = document.getElementById('rjModal');
+    var form    = document.getElementById('rjForm');
+    var idInput = document.getElementById('rjBookingId');
+    var sub     = document.getElementById('rjSub');
+    var alasan  = document.getElementById('rjAlasan');
+    var err     = document.getElementById('rjError');
+
+    function buka(btn) {
+        idInput.value = btn.getAttribute('data-id');
+        sub.textContent = 'Pengajuan "' + btn.getAttribute('data-kegiatan') + '" oleh ' + btn.getAttribute('data-nama') + ' akan ditolak.';
+        alasan.value = '';
+        alasan.classList.remove('invalid');
+        err.hidden = true;
+        modal.hidden = false;
+        alasan.focus();
+    }
+    function tutup() { modal.hidden = true; }
+
+    document.querySelectorAll('.btn-reject').forEach(function (b) {
+        b.addEventListener('click', function () { buka(b); });
+    });
+    document.getElementById('rjCancel').addEventListener('click', tutup);
+    modal.addEventListener('click', function (e) { if (e.target === modal) tutup(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) tutup(); });
+
+    form.addEventListener('submit', function (e) {
+        if (!alasan.value.trim()) {
+            e.preventDefault();
+            alasan.classList.add('invalid');
+            err.hidden = false;
+            alasan.focus();
+        }
+    });
+    alasan.addEventListener('input', function () {
+        alasan.classList.remove('invalid');
+        err.hidden = true;
     });
 })();
 </script>

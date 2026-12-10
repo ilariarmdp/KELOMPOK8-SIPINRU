@@ -17,7 +17,7 @@ class ValidasiService:
                 .order_by(Booking.start_time.asc())
                 .all())
 
-    def proses(self, booking_id, aksi):
+    def proses(self, booking_id, aksi, alasan=None):
         booking = db.session.get(Booking, booking_id) if booking_id else None
         if not booking:
             raise ValidasiError("Pengajuan tidak ditemukan.")
@@ -27,7 +27,11 @@ class ValidasiService:
         if aksi == 'approve':
             booking.set_status(self.STATUS_SETUJU)
         elif aksi == 'reject':
+            alasan = (alasan or '').strip()
+            if not alasan:
+                raise ValidasiError("Alasan penolakan wajib diisi")
             booking.set_status(self.STATUS_TOLAK)
+            booking.alasan_penolakan = alasan
         else:
             raise ValidasiError(f"Aksi tidak dikenal: {aksi}")
 

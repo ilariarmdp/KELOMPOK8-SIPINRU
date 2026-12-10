@@ -44,6 +44,10 @@ STATUS_PENDING = 'pending'
 STATUS_APPROVED = 'approved'
 STATUS_REJECTED = 'rejected'
 
+# Status yang memicu bulatan merah notifikasi di sisi user:
+# disetujui admin DAN fakultas, atau ditolak (admin / fakultas).
+STATUS_NOTIF_USER = ['approved', 'rejected', 'rejected_fakultas']
+
 #Login Manager
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
@@ -321,15 +325,17 @@ def mark_as_read(booking_id):
         flash("Notifikasi sudah ditandai sebagai dibaca.", "info")
     return redirect(url_for('notifications'))
 
-# Jumlah notifikasi baru (disetujui admin DAN fakultas, belum dibaca).
+# Jumlah notifikasi baru (disetujui admin DAN fakultas, atau ditolak; belum dibaca).
 # Dipakai JavaScript untuk memperbarui bulatan merah tanpa reload halaman.
 @app.route('/notifications/count')
 @login_required
 def notifications_count():
     if current_user.role in ('admin', 'fakultas'):
         return jsonify(count=0)
-    n = Booking.query.filter_by(
-        user_id=current_user.id, is_read=False, status='approved'
+    n = Booking.query.filter(
+        Booking.user_id == current_user.id,
+        Booking.is_read == False,
+        Booking.status.in_(STATUS_NOTIF_USER)
     ).count()
     return jsonify(count=n)
 
@@ -341,7 +347,8 @@ def admin():
     if request.method == 'POST':
         try:
             admin_validasi.proses(request.form.get('booking_id', type=int),
-                                  request.form.get('action'))
+                                  request.form.get('action'),
+                                  request.form.get('alasan'))
         except ValidasiError as e:
             db.session.rollback()
             flash(str(e), 'danger')
@@ -579,12 +586,12 @@ def laporan_peminjaman():
 def inject_notifications():
     # Admin & fakultas: tidak perlu notifikasi user
     if current_user.is_authenticated and getattr(current_user, "role", "") not in ('admin', 'fakultas'):
-        # Bulatan merah di lonceng HANYA untuk pengajuan yang sudah
-        # disetujui admin DAN fakultas (status 'approved') dan belum dibaca.
-        notifications = Booking.query.filter_by(
-            user_id=current_user.id,
-            is_read=False,
-            status='approved'
+        # Bulatan merah di lonceng untuk pengajuan yang sudah disetujui admin DAN
+        # fakultas (status 'approved') atau ditolak (admin / fakultas), dan belum dibaca.
+        notifications = Booking.query.filter(
+            Booking.user_id == current_user.id,
+            Booking.is_read == False,
+            Booking.status.in_(STATUS_NOTIF_USER)
         ).order_by(Booking.start_time.desc()).all()
         return dict(nav_notifications=notifications)
     return dict(nav_notifications=[])
@@ -891,7 +898,8 @@ def fakultas_validasi_page():
     if request.method == 'POST':
         try:
             fakultas_validasi.proses(request.form.get('booking_id', type=int),
-                                     request.form.get('action'))
+                                     request.form.get('action'),
+                                     request.form.get('alasan'))
             flash("Validasi berhasil disimpan.", "success")
         except ValidasiError as e:
             db.session.rollback()
