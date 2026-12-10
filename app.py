@@ -1294,13 +1294,15 @@ def fakultas_laporan_export():
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=';')
     w.writerow(['No', 'Nama Pengaju', 'Ruangan', 'Kegiatan', 'Tanggal',
-                'Jam Mulai', 'Jam Selesai', 'Catatan', 'Status'])
+                'Jam Mulai', 'Jam Selesai', 'Catatan', 'Status', 'Alasan Penolakan'])
     for i, b in enumerate(data, 1):
         catatan = getattr(b, 'catatan', None) or getattr(b, 'notes', None) or ''
+        alasan = (b.alasan_penolakan or '') if b.status == 'rejected_fakultas' else ''
         w.writerow([i, b.nama_pengaju, b.room.name if b.room else '-', b.kegiatan,
                     b.start_time.strftime('%d-%m-%Y'), b.start_time.strftime('%H:%M'),
                     b.end_time.strftime('%H:%M'), catatan,
-                    'Disetujui' if b.status == 'approved' else 'Ditolak Fakultas'])
+                    'Disetujui' if b.status == 'approved' else 'Ditolak Fakultas',
+                    alasan])
 
         data = ambil_laporan_fakultas(
         request.args.get('bulan', ''),
@@ -1318,6 +1320,8 @@ def fakultas_laporan_export():
     nama = f"laporan_peminjaman_{datetime.now().strftime('%Y%m%d')}.csv"
     return Response('\ufeff' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
                     headers={'Content-Disposition': f'attachment; filename={nama}'})
+
+
 
 
 # RUN APP

@@ -168,10 +168,11 @@
         <thead>
           <tr>
             <th>No</th><th class="t-left">Pemohon</th><th>Ruangan</th><th class="t-left">Kegiatan</th>
-            <th>Tanggal</th><th>Waktu</th><th class="t-left">Catatan</th><th>Status</th>
+            <th>Tanggal</th><th>Waktu</th><th class="t-left">Catatan</th><th>Status</th><th class="t-left">Alasan Penolakan</th>
           </tr>
         </thead>
         <tbody id="rpBody">
+HEAD
 <tbody id="rpBody">
 
     {% for item in data %}
@@ -221,6 +222,43 @@
     <!-- SATU-SATUNYA PESAN KOSONG -->
     <tr class="rp-none" id="rpNoResult" hidden>
         <td colspan="8">
+
+          {% for item in data %}
+          <tr class="rp-row" style="--i: {{ [loop.index0, 14]|min }}"
+              data-search="{{ item.nama_pengaju }} {{ item.room.name if item.room else '' }} {{ item.kegiatan }}">
+            <td>{{ loop.index }}</td>
+            <td class="t-left">
+              <div class="rp-person"><span class="rp-ava">{{ (item.nama_pengaju or '?')[0]|upper }}</span><span>{{ item.nama_pengaju }}</span></div>
+            </td>
+            <td>{{ item.room.name if item.room else '-' }}</td>
+            <td class="t-left">{{ item.kegiatan }}</td>
+            <td>{{ item.start_time.strftime('%d-%m-%Y') }}</td>
+            <td class="nowrap">{{ item.start_time.strftime('%H:%M') }} - {{ item.end_time.strftime('%H:%M') }}</td>
+            <td class="t-left rp-note">{{ item.notes if item.notes else '-' }}</td>
+            <td>
+              {% if item.status == 'approved' %}
+              <span class="rp-badge b-ok">{{ ico('check') }} Disetujui</span>
+              {% else %}
+              <span class="rp-badge b-no">{{ ico('x') }} Ditolak</span>
+              {% endif %}
+            </td>
+            <td class="t-left rp-note">
+              {% if item.status == 'rejected_fakultas' and item.alasan_penolakan %}{{ item.alasan_penolakan }}{% else %}-{% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr class="rp-none">
+            <td colspan="9">
+              <div class="rp-empty">
+                <div class="rp-empty-ic">{{ ico('doc') }}</div>
+                <h3>Belum ada data laporan</h3>
+                <p>Tidak ada pengajuan untuk filter yang dipilih.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          <tr class="rp-none" id="rpNoResult" hidden><td colspan="9">
+            e4c6c12 (Tambah alasan penolakan di laporan fakultas)
             <div class="rp-empty">
                 <div class="rp-empty-ic">
                     {{ ico('doc') }}
