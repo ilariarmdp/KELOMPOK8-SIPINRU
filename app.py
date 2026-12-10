@@ -12,7 +12,13 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from werkzeug.utils import secure_filename
 
 from config import Config
-from forms import RegisterForm, LoginForm, BookingForm, RuanganForm
+from forms import (
+    RegisterForm,
+    LoginForm,
+    BookingForm,
+    RuanganForm,
+    AdminUserForm
+)
 from models import db, User, Room, Booking
 from ruangan_service import RuanganService, RuanganError
 from validasi_service import AdminValidasiService, FakultasValidasiService, ValidasiError
@@ -87,6 +93,9 @@ def role_required(role_name):
 # Optional: agar UX lebih baik
 @app.errorhandler(403)
 def forbidden(_e):
+    # [BARU] permintaan JSON (tambah/edit/hapus jadwal) dijawab JSON, bukan redirect HTML
+    if request.is_json:
+        return jsonify(ok=False, message="Anda tidak memiliki hak akses."), 403
     flash("Akses ditolak. Kamu tidak memiliki izin ke halaman tersebut.", "danger")
     return redirect(url_for('dashboard'))
 
@@ -352,13 +361,171 @@ def admin():
 def data_pengajuan():
     return redirect(url_for('admin'))
 
-#DATA USER (khusus admin)
+
+# =========================
+# DATA USER (KHUSUS ADMIN)
+# =========================
+
 @app.route('/data_user')
 @login_required
 @role_required('admin')
 def data_user():
     users = User.query.order_by(User.username.asc()).all()
-    return render_template('data_user.html', users=users, title="Data User")
+
+    return render_template(
+        'data_user.html',
+        users=users,
+        csrf_form=AdminUserForm(),
+        title='Data User'
+    )
+
+
+# =========================
+# TAMBAH USER
+# =========================
+
+@app.route('/data_user/tambah', methods=['GET', 'POST'])
+@login_required
+@role_required('admin')
+def tambah_user():
+    form = AdminUserForm()
+
+    if form.validate_on_submit():
+        username = form.username.data.strip()
+        email = form.email.data.strip().lower()
+        password = form.password.data or ''
+
+        if User.query.filter_by(username=username).first():
+            flash('Username sudah digunakan.', 'danger')
+
+        elif User.query.filter_by(email=email).first():
+            flash('Email sudah digunakan.', 'danger')
+
+        elif len(password) < 6:
+            flash('Password minimal 6 karakter.', 'danger')
+
+        else:
+            user = User(
+                username=username,
+                email=email,
+                role=form.role.data,
+                nama_lengkap=form.nama_lengkap.data.strip() or None,
+                nim_nip=form.nim_nip.data.strip() or None,
+                prodi=form.prodi.data.strip() or None,
+                no_hp=form.no_hp.data.strip() or None
+            )
+
+            user.set_password(password)
+
+            db.session.add(user)
+            db.session.commit()
+
+            flash('User berhasil ditambahkan.', 'success')
+            return redirect(url_for('data_user'))
+
+    return render_template(
+        'user_form.html',
+        form=form,
+        mode='tambah',
+        title='Tambah User'
+    )
+
+
+# =========================
+# EDIT USER
+# =========================
+
+@app.route('/data_user/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+@role_required('admin')
+def edit_user(id):
+    user = User.query.get_or_404(id)
+    form = AdminUserForm(obj=user)
+
+    if form.validate_on_submit():
+        username = form.username.data.strip()
+        email = form.email.data.strip().lower()
+
+        username_exists = User.query.filter(
+            User.username == username,
+            User.id != user.id
+        ).first()
+
+        email_exists = User.query.filter(
+            User.email == email,
+            User.id != user.id
+        ).first()
+
+        if username_exists:
+            flash('Username sudah digunakan user lain.', 'danger')
+
+        elif email_exists:
+            flash('Email sudah digunakan user lain.', 'danger')
+
+        else:
+            password = form.password.data or ''
+
+            if password and len(password) < 6:
+                flash('Password minimal 6 karakter.', 'danger')
+
+            else:
+                user.username = username
+                user.email = email
+                user.role = form.role.data
+                user.nama_lengkap = form.nama_lengkap.data.strip() or None
+                user.nim_nip = form.nim_nip.data.strip() or None
+                user.prodi = form.prodi.data.strip() or None
+                user.no_hp = form.no_hp.data.strip() or None
+
+                if password:
+                    user.set_password(password)
+
+                db.session.commit()
+
+                flash('Data user berhasil diperbarui.', 'success')
+                return redirect(url_for('data_user'))
+
+    return render_template(
+        'user_form.html',
+        form=form,
+        mode='edit',
+        title='Edit User'
+    )
+
+
+# =========================
+# HAPUS USER
+# =========================
+
+@app.route('/data_user/hapus/<int:id>', methods=['POST'])
+@login_required
+@role_required('admin')
+def hapus_user(id):
+    user = User.query.get_or_404(id)
+
+    if user.id == current_user.id:
+        flash('Anda tidak dapat menghapus akun sendiri.', 'danger')
+        return redirect(url_for('data_user'))
+
+    if user.role == 'admin':
+        jumlah_admin = User.query.filter_by(role='admin').count()
+
+        if jumlah_admin <= 1:
+            flash('Admin terakhir tidak dapat dihapus.', 'danger')
+            return redirect(url_for('data_user'))
+
+    if user.bookings:
+        flash(
+            'User tidak dapat dihapus karena masih memiliki riwayat peminjaman.',
+            'danger'
+        )
+        return redirect(url_for('data_user'))
+
+    db.session.delete(user)
+    db.session.commit()
+
+    flash('User berhasil dihapus.', 'success')
+    return redirect(url_for('data_user'))
 
 #DATA & JADWAL RUANGAN
 @app.route('/data-ruangan')
@@ -510,6 +677,9 @@ def reset_password(token):
 @app.route('/jadwal')
 @login_required
 def jadwal():
+    # [BARU] admin selalu diarahkan ke halaman jadwal admin (ada tambah/edit/hapus)
+    if current_user.role == 'admin':
+        return redirect(url_for('jadwal_admin'))
     jadwal = (
         Booking.query
         .filter(Booking.status == 'approved')
@@ -524,6 +694,7 @@ def jadwal():
 
 # =========================
 # JADWAL RUANGAN (ADMIN)
+# [DIUBAH] sekarang merender jadwal_admin.html dan mengirim daftar ruangan aktif
 # =========================
 @app.route('/admin/jadwal')
 @login_required
@@ -535,12 +706,103 @@ def jadwal_admin():
         .order_by(Booking.start_time.asc())
         .all()
     )
+    rooms = [r for r in semua_ruangan() if r.status == 'Bisa Dipakai']
 
     return render_template(
-        'jadwal.html',
+        'jadwal_admin.html',
         jadwal=jadwal,
+        rooms=rooms,
         title='Jadwal Ruangan'
     )
+
+
+# [BARU] ---- TAMBAH / EDIT / HAPUS JADWAL (admin) ----
+def _baca_form_jadwal(data):
+    """Validasi input form jadwal. Return (nilai, pesan_error)."""
+    kegiatan = (data.get('kegiatan') or '').strip()
+    host = (data.get('nama_pengaju') or '').strip()
+    tanggal = (data.get('tanggal') or '').strip()
+    mulai = (data.get('mulai') or '').strip()
+    selesai = (data.get('selesai') or '').strip()
+    room_id = data.get('room_id')
+
+    if not (room_id and kegiatan and host and tanggal and mulai and selesai):
+        return None, 'Harap isi semua field wajib'
+    try:
+        start = datetime.strptime(f'{tanggal} {mulai}', '%Y-%m-%d %H:%M')
+        end = datetime.strptime(f'{tanggal} {selesai}', '%Y-%m-%d %H:%M')
+        room = db.session.get(Room, int(room_id))
+    except (ValueError, TypeError):
+        return None, 'Format tanggal, jam, atau ruangan tidak valid'
+    if not room:
+        return None, 'Ruangan tidak ditemukan'
+    if room.status != 'Bisa Dipakai':
+        return None, 'Ruangan sedang tidak bisa dipakai'
+    if start >= end:
+        return None, 'Jam mulai harus lebih awal dari jam selesai'
+    return dict(room=room, kegiatan=kegiatan[:150], host=host[:150],
+                start=start, end=end), None
+
+
+def _jadwal_bentrok(room_id, start, end, abaikan_id=None):
+    q = Booking.query.filter(Booking.room_id == room_id,
+                             Booking.status == 'approved',
+                             Booking.start_time < end,
+                             Booking.end_time > start)
+    if abaikan_id:
+        q = q.filter(Booking.id != abaikan_id)
+    return q.first() is not None
+
+
+@app.route('/admin/jadwal/tambah', methods=['POST'])
+@login_required
+@role_required('admin')
+def jadwal_tambah():
+    v, err = _baca_form_jadwal(request.get_json(silent=True) or {})
+    if err:
+        return jsonify(ok=False, message=err), 400
+    if _jadwal_bentrok(v['room'].id, v['start'], v['end']):
+        return jsonify(ok=False, message='Jadwal bentrok dengan jadwal yang sudah ada'), 409
+    db.session.add(Booking(user_id=current_user.id, room_id=v['room'].id,
+                           nama_pengaju=v['host'], kegiatan=v['kegiatan'],
+                           start_time=v['start'], end_time=v['end'],
+                           status='approved', is_read=True))
+    db.session.commit()
+    return jsonify(ok=True, message='Jadwal berhasil ditambahkan')
+
+
+@app.route('/admin/jadwal/<int:jid>/edit', methods=['POST'])
+@login_required
+@role_required('admin')
+def jadwal_edit(jid):
+    b = db.session.get(Booking, jid)
+    if not b or b.status != 'approved':
+        return jsonify(ok=False, message='Jadwal tidak ditemukan'), 404
+    v, err = _baca_form_jadwal(request.get_json(silent=True) or {})
+    if err:
+        return jsonify(ok=False, message=err), 400
+    if _jadwal_bentrok(v['room'].id, v['start'], v['end'], abaikan_id=jid):
+        return jsonify(ok=False, message='Jadwal bentrok dengan jadwal yang sudah ada'), 409
+    b.room_id, b.kegiatan, b.nama_pengaju = v['room'].id, v['kegiatan'], v['host']
+    b.start_time, b.end_time = v['start'], v['end']
+    db.session.commit()
+    return jsonify(ok=True, message='Jadwal berhasil diperbarui')
+
+
+@app.route('/admin/jadwal/<int:jid>/hapus', methods=['POST'])
+@login_required
+@role_required('admin')
+def jadwal_hapus(jid):
+    b = db.session.get(Booking, jid)
+    if not b or b.status != 'approved':
+        return jsonify(ok=False, message='Jadwal tidak ditemukan'), 404
+    if b.start_time <= datetime.now() <= b.end_time:   # sedang berlangsung = peminjaman aktif
+        return jsonify(ok=False,
+                       message='Jadwal tidak dapat dihapus karena terkait peminjaman aktif'), 409
+    db.session.delete(b)
+    db.session.commit()
+    return jsonify(ok=True, message='Jadwal berhasil dihapus')
+
 
 # =========================
 # LAPORAN PEMINJAMAN
@@ -756,24 +1018,6 @@ def profile():
             db.session.commit()
             flash('Foto profil dihapus.', 'info')
             return redirect(url_for('profile'))
-
-        if aksi == 'password':
-            lama = request.form.get('password_lama') or ''
-            baru = request.form.get('password_baru') or ''
-            konf = request.form.get('password_konfirmasi') or ''
-            if not user.check_password(lama):
-                flash('Password saat ini salah.', 'danger')
-            elif len(baru) < 6:
-                flash('Password baru minimal 6 karakter.', 'warning')
-            elif baru != konf:
-                flash('Konfirmasi password tidak cocok.', 'warning')
-            elif baru == lama:
-                flash('Password baru harus berbeda dari yang lama.', 'warning')
-            else:
-                user.set_password(baru)
-                db.session.commit()
-                flash('Password berhasil diubah.', 'success')
-            return redirect(url_for('profile', _anchor='keamanan'))
 
     return render_template('profile.html', user=user,
                            ringkasan=hitung_ringkasan(user), title="Profil Saya")

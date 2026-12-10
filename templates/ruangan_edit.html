@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block head %}
@@ -49,12 +50,26 @@
   color: #334155;
 }
 
+/* TANDA WAJIB DIISI */
+.required-star {
+  color: #dc2626;
+  font-weight: 700;
+  margin-left: 3px;
+}
+
+.required-note {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
 .admin-form-control {
   width: 100%;
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid #cbd5e1;
   font-size: 14px;
+  font-family: inherit;
 }
 
 .admin-form-control:focus {
@@ -79,6 +94,13 @@
   font-weight: 700;
   border: none;
   cursor: pointer;
+  font-family: inherit;
+  transition: background .2s, transform .2s;
+}
+
+.admin-btn-primary:hover {
+  background: #164477;
+  transform: translateY(-1px);
 }
 
 .admin-btn-secondary {
@@ -88,6 +110,26 @@
   border-radius: 12px;
   font-weight: 700;
   text-decoration: none;
+  transition: background .2s;
+}
+
+.admin-btn-secondary:hover {
+  background: #d8e2ef;
+}
+
+/* RESPONSIVE */
+@media (max-width: 640px) {
+  .admin-ruangan-card {
+    padding: 28px 20px;
+  }
+
+  .admin-ruangan-header h2 {
+    font-size: 24px;
+  }
+
+  .admin-form-action {
+    flex-wrap: wrap;
+  }
 }
 </style>
 {% endblock %}
@@ -104,30 +146,62 @@
     <form method="POST">
       {{ form.hidden_tag() }}
 
+      <!-- NAMA RUANGAN -->
       <div class="admin-form-group">
-        {{ form.nama_ruangan.label }}
-        {{ form.nama_ruangan(class="admin-form-control") }}
+        <label for="{{ form.nama_ruangan.id }}">
+          Nama Ruangan
+          <span class="required-star">*</span>
+        </label>
+
+        {{ form.nama_ruangan(class="admin-form-control", required=true) }}
       </div>
 
+      <!-- KAPASITAS -->
       <div class="admin-form-group">
-        {{ form.kapasitas.label }}
-        {{ form.kapasitas(class="admin-form-control") }}
+        <label for="{{ form.kapasitas.id }}">
+          Kapasitas
+          <span class="required-star">*</span>
+        </label>
+
+        {{ form.kapasitas(class="admin-form-control", required=true) }}
       </div>
 
+      <!-- FASILITAS -->
       <div class="admin-form-group">
-        {{ form.fasilitas.label }}
-        {{ form.fasilitas(class="admin-form-control") }}
+        <label for="{{ form.fasilitas.id }}">
+          Fasilitas
+          <span class="required-star">*</span>
+        </label>
+
+        {{ form.fasilitas(class="admin-form-control", required=true) }}
       </div>
 
+      <!-- STATUS RUANGAN -->
       <div class="admin-form-group">
-        {{ form.status.label }}
-        {{ form.status(class="admin-form-control") }}
+        <label for="{{ form.status.id }}">
+          Status Ruangan
+          <span class="required-star">*</span>
+        </label>
+
+        {{ form.status(class="admin-form-control", required=true) }}
       </div>
 
+      <p class="required-note">
+        <span class="required-star">*</span> Wajib diisi
+      </p>
+
+      <!-- BUTTON -->
       <div class="admin-form-action">
-        <button class="admin-btn-primary">Simpan</button>
-        <a href="{{ url_for('data_ruangan') }}" class="admin-btn-secondary">Batal</a>
+        <button type="submit" class="admin-btn-primary">
+          Simpan
+        </button>
+
+        <a href="{{ url_for('data_ruangan') }}"
+           class="admin-btn-secondary">
+          Batal
+        </a>
       </div>
+
     </form>
 
   </div>
