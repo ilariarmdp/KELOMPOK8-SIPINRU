@@ -21,7 +21,7 @@ from forms import (
 )
 from models import db, User, Room, Booking
 from ruangan_service import RuanganService, RuanganError
-from validasi_service import AdminValidasiService, FakultasValidasiService, ValidasiError
+from validasi_service import AdminValidasiService, FakultasValidasiService, ValidasiError, cari_bentrok
 
 
 VALID_LOGIN_MODES = {"admin", "user", "fakultas"}
@@ -43,6 +43,10 @@ fakultas_validasi = FakultasValidasiService()
 STATUS_PENDING = 'pending'
 STATUS_APPROVED = 'approved'
 STATUS_REJECTED = 'rejected'
+
+# Status yang memicu bulatan merah notifikasi di sisi user:
+# disetujui admin DAN fakultas, atau ditolak (admin / fakultas).
+STATUS_NOTIF_USER = ['approved', 'rejected', 'rejected_fakultas']
 
 #Login Manager
 login_manager = LoginManager(app)
@@ -249,6 +253,24 @@ def book_room():
     form.ruangan.choices = [(r.id, r.name) for r in semua_ruangan()]
 
     if form.validate_on_submit():
+        # Waktu selesai harus setelah waktu mulai
+        if form.end_time.data <= form.start_time.data:
+            flash("Waktu selesai harus lebih akhir dari waktu mulai.", "danger")
+            return render_template('book_room.html', form=form, title="Peminjaman Ruangan")
+
+        # Ruangan tidak boleh bentrok dengan pengajuan lain yang masih aktif.
+        # Pesan dikirim ke template sebagai popup X merah (_popup_bentrok.html).
+        bentrok = cari_bentrok(form.ruangan.data, form.start_time.data, form.end_time.data)
+        if bentrok:
+            pesan = (
+                f"Ruangan {bentrok.room.name} tidak bisa dipakai karena sedang dipakai pada "
+                f"{bentrok.start_time.strftime('%d-%m-%Y')} pukul "
+                f"{bentrok.start_time.strftime('%H:%M')} - {bentrok.end_time.strftime('%H:%M')}. "
+                f"Silakan pilih jam atau ruangan lain."
+            )
+            return render_template('book_room.html', form=form, title="Peminjaman Ruangan",
+                                   popup_bentrok=pesan)
+
         booking = Booking(
             user_id=current_user.id,
             room_id=form.ruangan.data,
@@ -321,15 +343,17 @@ def mark_as_read(booking_id):
         flash("Notifikasi sudah ditandai sebagai dibaca.", "info")
     return redirect(url_for('notifications'))
 
-# Jumlah notifikasi baru (disetujui admin DAN fakultas, belum dibaca).
+# Jumlah notifikasi baru (disetujui admin DAN fakultas, atau ditolak; belum dibaca).
 # Dipakai JavaScript untuk memperbarui bulatan merah tanpa reload halaman.
 @app.route('/notifications/count')
 @login_required
 def notifications_count():
     if current_user.role in ('admin', 'fakultas'):
         return jsonify(count=0)
-    n = Booking.query.filter_by(
-        user_id=current_user.id, is_read=False, status='approved'
+    n = Booking.query.filter(
+        Booking.user_id == current_user.id,
+        Booking.is_read == False,
+        Booking.status.in_(STATUS_NOTIF_USER)
     ).count()
     return jsonify(count=n)
 
@@ -341,7 +365,8 @@ def admin():
     if request.method == 'POST':
         try:
             admin_validasi.proses(request.form.get('booking_id', type=int),
-                                  request.form.get('action'))
+                                  request.form.get('action'),
+                                  request.form.get('alasan'))
         except ValidasiError as e:
             db.session.rollback()
             flash(str(e), 'danger')
@@ -579,12 +604,12 @@ def laporan_peminjaman():
 def inject_notifications():
     # Admin & fakultas: tidak perlu notifikasi user
     if current_user.is_authenticated and getattr(current_user, "role", "") not in ('admin', 'fakultas'):
-        # Bulatan merah di lonceng HANYA untuk pengajuan yang sudah
-        # disetujui admin DAN fakultas (status 'approved') dan belum dibaca.
-        notifications = Booking.query.filter_by(
-            user_id=current_user.id,
-            is_read=False,
-            status='approved'
+        # Bulatan merah di lonceng untuk pengajuan yang sudah disetujui admin DAN
+        # fakultas (status 'approved') atau ditolak (admin / fakultas), dan belum dibaca.
+        notifications = Booking.query.filter(
+            Booking.user_id == current_user.id,
+            Booking.is_read == False,
+            Booking.status.in_(STATUS_NOTIF_USER)
         ).order_by(Booking.start_time.desc()).all()
         return dict(nav_notifications=notifications)
     return dict(nav_notifications=[])
@@ -891,7 +916,8 @@ def fakultas_validasi_page():
     if request.method == 'POST':
         try:
             fakultas_validasi.proses(request.form.get('booking_id', type=int),
-                                     request.form.get('action'))
+                                     request.form.get('action'),
+                                     request.form.get('alasan'))
             flash("Validasi berhasil disimpan.", "success")
         except ValidasiError as e:
             db.session.rollback()
