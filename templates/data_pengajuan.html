@@ -1,380 +1,1111 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="pengajuan-wrap">
-    <span class="panel-badge"><span class="dot"></span>PANEL ADMIN</span>
-    <h2>Data Pengajuan</h2>
-    <p class="subtitle">Kelola data permohonan peminjaman ruangan.</p>
+{% macro ico(name) -%}
+<svg class="ic" viewBox="0 0 24 24" fill="none"
+     stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round"
+     aria-hidden="true">
+{% if name == 'room' %}
+    <rect x="4" y="3" width="16" height="18" rx="2"/>
+    <path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/>
+{% elif name == 'cal' %}
+    <rect x="3" y="5" width="18" height="16" rx="2"/>
+    <path d="M16 3v4M8 3v4M3 10h18"/>
+{% elif name == 'clock' %}
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M12 7v5l3 2"/>
+{% elif name == 'file' %}
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+    <path d="M14 3v5h5"/>
+{% elif name == 'note' %}
+    <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+{% elif name == 'eye' %}
+    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
+    <circle cx="12" cy="12" r="3"/>
+{% elif name == 'down' %}
+    <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>
+{% elif name == 'check' %}
+    <path d="m5 12.5 4.5 4.5L19 7.5"/>
+{% elif name == 'x' %}
+    <path d="m6 6 12 12M18 6 6 18"/>
+{% elif name == 'search' %}
+    <circle cx="11" cy="11" r="7"/>
+    <path d="m20 20-3.5-3.5"/>
+{% endif %}
+</svg>
+{%- endmacro %}
 
-    <div class="toolbar">
-        <span class="count-pill" id="countPill" data-total="{{ data|length }}">{{ data|length }} pengajuan</span>
 
-        <div class="search-box">
-            <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" id="searchInput" placeholder="Cari nama, ruangan, kegiatan, status..." autocomplete="off" aria-label="Cari pengajuan">
-            <button type="button" id="searchClear" class="search-clear" aria-label="Hapus pencarian" hidden>✕</button>
+<div class="fkv">
+
+    <!-- HEADER -->
+    <header class="fkv-head">
+
+        <div>
+            <span class="fkv-eyebrow">
+                <i></i> Panel Admin
+            </span>
+
+            <h2>Validasi Data Pengajuan</h2>
+
+            <p>
+                Pengajuan berikut menunggu validasi admin prodi
+                sebelum diteruskan ke pihak fakultas.
+            </p>
         </div>
+
+        <div class="fkv-tools">
+
+            <span class="fkv-count">
+                <b>{{ data|selectattr('status', 'equalto', 'pending')|list|length }}</b>
+                menunggu
+            </span>
+
+            <label class="fkv-search">
+                {{ ico('search') }}
+                <input type="text"
+                       id="fkvSearch"
+                       placeholder="Cari nama, ruangan, kegiatan..."
+                       autocomplete="off">
+            </label>
+
+        </div>
+
+    </header>
+
+
+    <!-- DAFTAR PENGAJUAN -->
+    <div class="fkv-list" id="fkvList">
+
+        {% for item in data %}
+
+        <article class="fkv-card"
+                 style="--i: {{ loop.index0 }}"
+                 data-kegiatan="{{ item.kegiatan }}"
+                 data-pengaju="{{ item.nama_pengaju }}"
+                 data-search="{{ item.nama_pengaju }} {{ item.room.name if item.room else '' }} {{ item.kegiatan }}">
+
+            <!-- IDENTITAS -->
+            <div class="fkv-col fkv-person">
+
+                <span class="fkv-avatar">
+                    {{ (item.nama_pengaju or '?')[0]|upper }}
+                </span>
+
+                <div>
+                    <div class="fkv-name">
+                        {{ item.nama_pengaju }}
+                    </div>
+
+                    <div class="fkv-kegiatan">
+                        {{ item.kegiatan }}
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- INFORMASI -->
+            <div class="fkv-col fkv-info">
+
+                <div class="fkv-row">
+                    {{ ico('room') }}
+                    <span>{{ item.room.name if item.room else '-' }}</span>
+                </div>
+
+                <div class="fkv-row">
+                    {{ ico('cal') }}
+                    <span>{{ item.start_time.strftime('%d-%m-%Y') }}</span>
+                </div>
+
+                <div class="fkv-row">
+                    {{ ico('clock') }}
+                    <span>
+                        {{ item.start_time.strftime('%H:%M') }}
+                        -
+                        {{ item.end_time.strftime('%H:%M') }}
+                    </span>
+                </div>
+
+            </div>
+
+
+            <!-- BERKAS DAN CATATAN -->
+            <div class="fkv-col fkv-docs">
+
+                {% if item.ktm %}
+                <div class="fkv-file">
+
+                    <span class="fkv-file-name">
+                        {{ ico('file') }} KTM
+                    </span>
+
+                    <a class="fkv-chip"
+                       href="{{ url_for('berkas', filename=item.ktm) }}"
+                       target="_blank">
+                        {{ ico('eye') }} Buka
+                    </a>
+
+                    <a class="fkv-chip"
+                       href="{{ url_for('berkas', filename=item.ktm, download=1) }}">
+                        {{ ico('down') }} Unduh
+                    </a>
+
+                </div>
+                {% endif %}
+
+                {% if item.surat_izin %}
+                <div class="fkv-file">
+
+                    <span class="fkv-file-name">
+                        {{ ico('file') }} SIK
+                    </span>
+
+                    <a class="fkv-chip"
+                       href="{{ url_for('berkas', filename=item.surat_izin) }}"
+                       target="_blank">
+                        {{ ico('eye') }} Buka
+                    </a>
+
+                    <a class="fkv-chip"
+                       href="{{ url_for('berkas', filename=item.surat_izin, download=1) }}">
+                        {{ ico('down') }} Unduh
+                    </a>
+
+                </div>
+                {% endif %}
+
+                <div class="fkv-note">
+                    {{ ico('note') }}
+                    <span>
+                        {{ item.notes if item.notes else 'Tidak ada catatan' }}
+                    </span>
+                </div>
+
+            </div>
+
+
+            <!-- AKSI / STATUS -->
+            {% if item.status == 'pending' %}
+
+            <form method="post" class="fkv-col fkv-actions">
+
+                <input type="hidden"
+                       name="booking_id"
+                       value="{{ item.id }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="">
+
+                <input type="hidden"
+                       name="alasan"
+                       value="">
+
+                <button type="button"
+                        class="fkv-btn fkv-ok"
+                        data-act="approve">
+                    {{ ico('check') }} Setujui
+                </button>
+
+                <button type="button"
+                        class="fkv-btn fkv-no"
+                        data-act="reject">
+                    {{ ico('x') }} Tolak
+                </button>
+
+            </form>
+
+            {% else %}
+
+            <div class="fkv-col fkv-status">
+                {% if item.status == 'approved_admin' %}
+                    <span class="status-badge status-waiting">
+                        Menunggu Fakultas
+                    </span>
+                {% elif item.status == 'approved' %}
+                    <span class="status-badge status-approved">
+                        Disetujui
+                    </span>
+                {% elif item.status == 'rejected' %}
+                    <span class="status-badge status-rejected">
+                        Ditolak Admin
+                    </span>
+                {% elif item.status == 'rejected_fakultas' %}
+                    <span class="status-badge status-rejected">
+                        Ditolak Fakultas
+                    </span>
+                {% endif %}
+            </div>
+
+            {% endif %}
+
+        </article>
+
+        {% else %}
+
+        <div class="fkv-empty">
+            <div class="fkv-empty-ic">
+                {{ ico('check') }}
+            </div>
+
+            <h3>Belum ada pengajuan</h3>
+            <p>Belum ada data pengajuan peminjaman ruangan.</p>
+        </div>
+
+        {% endfor %}
+
+        <div class="fkv-empty" id="fkvNoResult" hidden>
+            <div class="fkv-empty-ic">
+                {{ ico('search') }}
+            </div>
+            <h3>Tidak ditemukan</h3>
+            <p>Coba kata kunci lain.</p>
+        </div>
+
     </div>
 
-    <div class="table-card">
-        <div class="table-scroll">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Nama Pengaju</th>
-                        <th>Ruangan</th>
-                        <th>Kegiatan</th>
-                        <th>Waktu</th>
-                        <th>Tanggal</th>
-                        <th>Berkas</th>
-                        <th>Catatan</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-
-                <tbody id="pengajuanBody">
-                    {% for item in data %}
-                    <tr class="data-row">
-                        <td class="muted">{{ loop.index }}</td>
-
-                        <td>
-                            <div class="user-cell">
-                                <span class="avatar">{{ item.nama_pengaju[:1]|upper if item.nama_pengaju else '?' }}</span>
-                                <span class="user-name">{{ item.nama_pengaju }}</span>
-                            </div>
-                        </td>
-
-                        <td>
-                            <span class="room-pill">{{ item.room.name if item.room else '-' }}</span>
-                        </td>
-
-                        <td class="strong">{{ item.kegiatan }}</td>
-
-                        <td class="nowrap">{{ item.start_time.strftime('%H:%M') }} - {{ item.end_time.strftime('%H:%M') }}</td>
-                        <td class="nowrap muted">{{ item.start_time.strftime('%d-%m-%Y') }}</td>
-
-                        <td>
-                            {% if item.ktm %}
-                            <div class="berkas-item">
-                                <span class="berkas-label">KTM</span>
-                                <a class="btn-small" href="{{ url_for('berkas', filename=item.ktm) }}" target="_blank">Buka</a>
-                                <a class="btn-small" href="{{ url_for('berkas', filename=item.ktm, download=1) }}">Unduh</a>
-                            </div>
-                            {% endif %}
-                            {% if item.surat_izin %}
-                            <div class="berkas-item">
-                                <span class="berkas-label">SIK</span>
-                                <a class="btn-small" href="{{ url_for('berkas', filename=item.surat_izin) }}" target="_blank">Buka</a>
-                                <a class="btn-small" href="{{ url_for('berkas', filename=item.surat_izin, download=1) }}">Unduh</a>
-                            </div>
-                            {% endif %}
-                            {% if not item.ktm and not item.surat_izin %}
-                            <span class="muted">-</span>
-                            {% endif %}
-                        </td>
-
-                        <td class="catatan-cell">{{ item.notes if item.notes else '-' }}</td>
-
-                        <td>
-                            <span class="status {% if item.status == 'approved' %}diterima{% elif item.status == 'pending' %}pending{% elif item.status == 'approved_admin' %}menunggu{% else %}ditolak{% endif %}">
-                                <span class="dot"></span>{{ item.status_label }}
-                            </span>
-                        </td>
-
-                        <td>
-                            {% if item.status == 'pending' %}
-                            <form method="post" class="action-buttons">
-                                <input type="hidden" name="booking_id" value="{{ item.id }}">
-                                <button name="action" value="approve" class="btn-approve">✔ Setujui</button>
-                                <button name="action" value="reject" class="btn-reject">✖ Tolak</button>
-                            </form>
-                            {% else %}
-                                <span class="muted">-</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="10" class="empty">Belum ada data pengajuan.</td>
-                    </tr>
-                    {% endfor %}
-
-                    <tr id="noResultRow" hidden>
-                        <td colspan="10" class="empty">Tidak ada pengajuan yang cocok dengan pencarian.</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
 </div>
 
+
+<!-- POPUP ALASAN -->
+<div class="fkv-modal" id="fkvReasonModal" hidden>
+
+    <div class="fkv-reason-dialog">
+
+        <div class="fkv-reason-icon">
+            {{ ico('x') }}
+        </div>
+
+        <h3>Tolak pengajuan?</h3>
+
+        <p id="fkvReasonDesc"></p>
+
+        <label for="fkvReasonInput">
+            Alasan penolakan <span>*</span>
+        </label>
+
+        <textarea id="fkvReasonInput"
+                  placeholder="Tulis alasan kenapa pengajuan ini ditolak..."
+                  required></textarea>
+
+        <div class="fkv-reason-buttons">
+
+            <button type="button"
+                    class="fkv-btn fkv-cancel"
+                    id="fkvReasonCancel">
+                Batal
+            </button>
+
+            <button type="button"
+                    class="fkv-btn fkv-go-no"
+                    id="fkvReasonSubmit">
+                Lanjutkan
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- POPUP KONFIRMASI -->
+<div class="fkv-modal" id="fkvModal" hidden>
+
+    <div class="fkv-dialog" role="dialog" aria-modal="true">
+
+        <div class="fkv-dialog-ic" id="fkvDlgIc"></div>
+
+        <h3 id="fkvDlgTitle"></h3>
+
+        <p id="fkvDlgDesc"></p>
+
+        <div class="fkv-dialog-btn">
+
+            <button type="button"
+                    class="fkv-btn fkv-cancel"
+                    id="fkvCancel">
+                Batal
+            </button>
+
+            <button type="button"
+                    class="fkv-btn"
+                    id="fkvConfirm">
+                Ya, lanjutkan
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
 <style>
-.pengajuan-wrap {
-    width: 100%;
-    max-width: 1400px;
+
+/* DASAR */
+.fkv {
+    --navy: #0b2d5c;
+    --yellow: #ffe995;
+    --green: #137a2a;
+    --green-bg: #b8f5c7;
+    --red: #b30000;
+    --line: #e8ecf3;
+    --muted: #5b6577;
+
+    max-width: 1180px;
     margin: 0 auto;
-    padding: 36px 40px 60px;
-    box-sizing: border-box;
-    text-align: left;
+    padding: 10px 6px 40px;
+    color: #1f2937;
 }
 
-/* ===== Header ===== */
-.panel-badge {
+.fkv .ic {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+/* ANIMASI */
+@keyframes fkvUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes fkvPing {
+    0% { box-shadow: 0 0 0 0 rgba(34,160,90,.55); }
+    70% { box-shadow: 0 0 0 9px rgba(34,160,90,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,160,90,0); }
+}
+
+@keyframes fkvPop {
+    from { opacity: 0; transform: scale(.88) translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes fkvFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* HEADER */
+.fkv-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+    animation: fkvUp .7s ease backwards;
+}
+
+.fkv-eyebrow {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: #e3eefc;
-    color: #0b2d5c;
-    padding: 9px 16px;
+    padding: 5px 13px;
     border-radius: 999px;
+    background: #e8f0fb;
+    color: var(--navy);
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
 }
-.panel-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #1fa24a; }
 
-.pengajuan-wrap h2 {
-    color: #0b2d5c;
-    font-size: 38px;
-    font-weight: 700;
-    margin: 14px 0 4px;
-    line-height: 1.15;
+.fkv-eyebrow i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22a05a;
+    animation: fkvPing 2s infinite;
 }
-.pengajuan-wrap .subtitle { color: #5f6b7a; font-size: 16px; margin: 0 0 22px; }
 
-/* ===== Toolbar: count + search ===== */
-.toolbar {
+.fkv-head h2 {
+    margin: 12px 0 4px;
+    font-size: clamp(26px,3.4vw,34px);
+    font-weight: 700;
+    color: var(--navy);
+}
+
+.fkv-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 520px;
+}
+
+.fkv-tools {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 20px;
 }
-.count-pill {
-    display: inline-block;
-    background: #e3eefc;
-    color: #0b2d5c;
-    padding: 8px 16px;
+
+.fkv-count {
+    padding: 9px 16px;
     border-radius: 999px;
+    background: var(--yellow);
+    color: var(--navy);
     font-size: 14px;
     font-weight: 600;
 }
 
-.search-box {
+.fkv-count b { font-size: 16px; }
+
+.fkv-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 14px;
+    height: 42px;
+    min-width: 260px;
+    background: #fff;
+    border: 1.6px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+}
+
+.fkv-search:focus-within {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 4px rgba(11,45,92,.12);
+}
+
+.fkv-search input {
+    flex: 1;
+    border: 0;
+    outline: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: #1f2937;
+}
+
+/* KARTU */
+.fkv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.fkv-card {
     position: relative;
-    flex: 0 1 380px;
-    min-width: 240px;
-}
-.search-box input {
-    width: 100%;
-    box-sizing: border-box;
-    height: 52px;
-    padding: 0 42px 0 46px;
-    border: 1.5px solid #dbe3ef;
-    border-radius: 14px;
-    background: #fff;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 500;
-    color: #0b2d5c;
-    outline: none;
-    box-shadow: 0 2px 8px rgba(11, 45, 92, 0.05);
-    transition: border-color .15s, box-shadow .15s;
-}
-.search-box input::placeholder { color: #8a94a3; }
-.search-box input:focus {
-    border-color: #0f3a74;
-    box-shadow: 0 0 0 4px rgba(15, 58, 116, 0.12);
-}
-.search-icon {
-    position: absolute;
-    left: 16px; top: 50%;
-    transform: translateY(-50%);
-    color: #7a8594;
-    pointer-events: none;
-}
-.search-clear {
-    position: absolute;
-    right: 10px; top: 50%;
-    transform: translateY(-50%);
-    width: 26px; height: 26px;
-    border: 0; border-radius: 50%;
-    background: #e3eefc;
-    color: #0b2d5c;
-    font-size: 12px;
-    cursor: pointer;
-}
-.search-clear:hover { background: #cfe3ff; }
-.search-clear[hidden] { display: none; }
-
-/* ===== Card & Table ===== */
-.table-card {
-    background: #fff;
-    border-radius: 24px;
     overflow: hidden;
-    box-shadow: 0 8px 28px rgba(11, 45, 92, 0.10);
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1.7fr auto;
+    gap: 22px;
+    align-items: center;
+    padding: 20px 24px 20px 28px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 6px 18px rgba(11,45,92,.06);
+    animation: fkvUp .7s ease backwards;
+    animation-delay: calc(var(--i) * .09s + .15s);
+    transition: .25s ease;
 }
-.table-scroll { overflow-x: auto; }
 
-.admin-table { width: 100%; border-collapse: collapse; min-width: 1000px; }
+.fkv-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: linear-gradient(180deg,#f5b52e,var(--navy));
+}
 
-.admin-table thead th {
-    background: linear-gradient(90deg, #0b2d5c, #0f3a74);
+.fkv-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px rgba(11,45,92,.14);
+}
+
+.fkv-card[hidden] { display: none; }
+
+.fkv-person {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.fkv-avatar {
+    flex: none;
+    width: 50px;
+    height: 50px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: linear-gradient(135deg,#0b2d5c,#1d5aa3);
     color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: left;
-    padding: 18px 16px;
-    white-space: nowrap;
+    font-size: 20px;
+    font-weight: 700;
+    box-shadow: 0 8px 16px rgba(11,45,92,.25);
 }
-.admin-table tbody td {
-    padding: 16px;
-    font-size: 15px;
-    color: #4a5565;
-    text-align: left;
-    vertical-align: middle;
-    border-bottom: 1px solid #eef1f6;
+
+.fkv-name {
+    font-weight: 700;
+    color: var(--navy);
+    font-size: 16px;
+    line-height: 1.3;
 }
-.admin-table tbody tr.data-row:nth-child(even) { background: #f8fafd; }
-.admin-table tbody tr.data-row:hover { background: #eef5ff; }
-.admin-table tbody tr:last-child td { border-bottom: 0; }
-.admin-table tbody tr[hidden] { display: none; }
 
-.muted { color: #7a8594; }
-.strong { color: #0b2d5c; font-weight: 600; }
-.nowrap { white-space: nowrap; }
-.empty { padding: 36px 20px !important; color: #8a94a3; font-style: italic; text-align: center !important; }
-
-/* ===== Nama + avatar ===== */
-.user-cell { display: flex; align-items: center; gap: 12px; }
-.avatar {
-    width: 40px; height: 40px; flex-shrink: 0;
-    border-radius: 50%;
-    display: inline-flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, #f6a623, #e08a0b);
-    color: #fff; font-weight: 700; font-size: 16px;
+.fkv-kegiatan {
+    margin-top: 2px;
+    font-size: 13.5px;
+    color: var(--muted);
+    word-break: break-word;
 }
-.user-name { color: #0b2d5c; font-weight: 600; }
 
-/* ===== Ruangan ===== */
-.room-pill {
-    display: inline-block;
-    background: #e3eefc;
-    color: #0b4f8a;
-    padding: 5px 12px;
-    border-radius: 999px;
+/* INFORMASI */
+.fkv-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.fkv-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #374151;
+}
+
+.fkv-row .ic { color: var(--navy); }
+
+/* BERKAS */
+.fkv-docs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.fkv-file {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.fkv-file-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 62px;
     font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
+    font-weight: 700;
+    color: var(--navy);
 }
 
-/* ===== Berkas ===== */
-.berkas-item { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
-.berkas-label { width: 34px; font-size: 12px; font-weight: 700; color: #0b2d5c; letter-spacing: .5px; }
-.btn-small {
-    background: #e3eefc;
-    color: #0b4f8a;
-    padding: 5px 12px;
+.fkv-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
     border-radius: 999px;
+    background: #e6f3ff;
+    color: #0a4a82;
     font-size: 12.5px;
     font-weight: 600;
     text-decoration: none;
-    transition: background .15s;
+    transition: .2s;
 }
-.btn-small:hover { background: #cfe3ff; }
 
-.catatan-cell { max-width: 220px; word-break: break-word; font-size: 14px; }
+.fkv-chip:hover {
+    background: var(--navy);
+    color: #fff;
+    transform: translateY(-2px);
+}
 
-/* ===== Status ===== */
-.status {
+.fkv-note {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: #fffaf0;
+    border: 1px dashed #f0d58a;
+    font-size: 13.5px;
+    color: #5a4a1a;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.fkv-note .ic {
+    margin-top: 3px;
+    color: #c58a00;
+}
+
+/* TOMBOL - STYLE SAMA SEPERTI FAKULTAS */
+.fkv-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 0;
+}
+
+.fkv-btn {
+    position: relative;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
-    padding: 6px 14px;
+    min-width: 128px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 14px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.fkv-btn:hover { transform: translateY(-2px); }
+.fkv-btn:active { transform: scale(.97); }
+
+/* SETUJUI */
+.fkv-ok {
+    background: var(--green-bg);
+    color: var(--green);
+}
+
+.fkv-ok:hover {
+    background: #22a05a;
+    color: #fff;
+    box-shadow: 0 10px 20px rgba(34,160,90,.3);
+}
+
+/* ANIMASI KILAU TOMBOL SETUJUI */
+@keyframes fkvShine {
+    from {
+        transform: translateX(-130%) skewX(-20deg);
+    }
+    to {
+        transform: translateX(330%) skewX(-20deg);
+    }
+}
+
+.fkv-ok::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 35%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,.6),
+        transparent
+    );
+    transform: translateX(-130%) skewX(-20deg);
+    animation: fkvShine 4.5s ease-in-out 1.5s infinite;
+    pointer-events: none;
+}
+
+/* TOLAK */
+.fkv-no {
+    background: #fff;
+    color: var(--red);
+    box-shadow: inset 0 0 0 1.6px #f3b4b4;
+}
+
+.fkv-no:hover {
+    background: #e11d48;
+    color: #fff;
+    box-shadow: 0 10px 20px rgba(225,29,72,.28);
+}
+
+/* STATUS */
+.fkv-status {
+    display: flex;
+    justify-content: center;
+}
+
+.status-badge {
+    display: inline-flex;
+    padding: 9px 13px;
     border-radius: 999px;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
     white-space: nowrap;
 }
-.status .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.status.diterima { background: #dcf7e4; color: #137a2a; }
-.status.pending  { background: #fff0c2; color: #9c6a00; }
-.status.menunggu { background: #dbe9ff; color: #0b2d5c; }
-.status.ditolak  { background: #ffdcdc; color: #b30000; }
 
-/* ===== Aksi ===== */
-.action-buttons { display: flex; gap: 8px; margin: 0; }
-.btn-approve, .btn-reject {
-    border: 0; cursor: pointer;
-    padding: 8px 14px;
-    border-radius: 999px;
-    font-weight: 700; font-size: 13px;
+.status-waiting {
+    background: #fff0c2;
+    color: #986900;
+}
+
+.status-approved {
+    background: #d9f7e2;
+    color: #16743a;
+}
+
+.status-rejected {
+    background: #ffe0e0;
+    color: #b91c1c;
+}
+
+/* KOSONG */
+.fkv-empty {
+    padding: 54px 20px;
+    text-align: center;
+    background: #fff;
+    border: 1px dashed #cfd6e4;
+    border-radius: 22px;
+}
+
+.fkv-empty[hidden] { display: none; }
+
+.fkv-empty-ic {
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 22px;
+    background: var(--yellow);
+    color: var(--navy);
+}
+
+.fkv-empty h3 {
+    margin: 0 0 4px;
+    color: var(--navy);
+    font-size: 19px;
+}
+
+.fkv-empty p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* POPUP */
+.fkv-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(11,45,92,.45);
+    backdrop-filter: blur(5px);
+    animation: fkvFade .25s ease;
+}
+
+.fkv-modal[hidden] { display: none; }
+
+.fkv-dialog,
+.fkv-reason-dialog {
+    width: min(420px,100%);
+    padding: 30px 26px 24px;
+    text-align: center;
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 30px 60px rgba(0,0,0,.28);
+    animation: fkvPop .35s ease;
+}
+
+.fkv-dialog-ic,
+.fkv-reason-icon {
+    width: 62px;
+    height: 62px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #ffe0e0;
+    color: #e11d48;
+}
+
+.fkv-dialog h3,
+.fkv-reason-dialog h3 {
+    margin: 0 0 8px;
+    font-size: 21px;
+    color: var(--navy);
+}
+
+.fkv-dialog p,
+.fkv-reason-dialog p {
+    margin: 0 0 22px;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.fkv-reason-dialog label {
+    display: block;
+    text-align: left;
+    margin-bottom: 9px;
+    color: #193858;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.fkv-reason-dialog label span { color: red; }
+
+.fkv-reason-dialog textarea {
+    width: 100%;
+    min-height: 115px;
+    padding: 13px;
+    box-sizing: border-box;
+    border: 1.5px solid #dbe3ef;
+    border-radius: 13px;
+    outline: none;
+    resize: vertical;
     font-family: inherit;
-    white-space: nowrap;
-    transition: transform .1s, filter .15s;
+    font-size: 14px;
 }
-.btn-approve { background: #dcf7e4; color: #137a2a; }
-.btn-reject  { background: #ffdcdc; color: #b30000; }
-.btn-approve:hover, .btn-reject:hover { filter: brightness(.95); transform: translateY(-1px); }
 
-@media (max-width: 768px) {
-    .pengajuan-wrap { padding: 24px 16px 40px; }
-    .pengajuan-wrap h2 { font-size: 28px; }
-    .search-box { flex: 1 1 100%; }
+.fkv-reason-dialog textarea:focus {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 4px rgba(11,45,92,.1);
 }
+
+.fkv-dialog-btn,
+.fkv-reason-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.fkv-cancel {
+    background: #eef1f6;
+    color: #374151;
+}
+
+.fkv-go-ok {
+    background: #22a05a;
+    color: #fff;
+}
+
+.fkv-go-no {
+    background: #e11d48;
+    color: #fff;
+}
+
+/* RESPONSIF */
+@media (max-width:1000px) {
+    .fkv-card {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .fkv-actions,
+    .fkv-status {
+        grid-column: 1 / -1;
+    }
+
+    .fkv-actions {
+        flex-direction: row;
+    }
+
+    .fkv-actions .fkv-btn {
+        flex: 1;
+    }
+}
+
+@media (max-width:620px) {
+    .fkv-card {
+        grid-template-columns: 1fr;
+        padding: 18px 18px 18px 24px;
+    }
+
+    .fkv-search {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .fkv-tools { width: 100%; }
+
+    .fkv-actions {
+        flex-direction: row;
+    }
+
+    .fkv-actions .fkv-btn {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .fkv-reason-buttons {
+        flex-wrap: wrap;
+    }
+}
+
 </style>
+
 
 <script>
 (function () {
-    var input    = document.getElementById('searchInput');
-    var clearBtn = document.getElementById('searchClear');
-    var pill     = document.getElementById('countPill');
-    var noResult = document.getElementById('noResultRow');
-    var rows     = Array.prototype.slice.call(document.querySelectorAll('#pengajuanBody tr.data-row'));
-    var total    = rows.length;
 
-    // Kolom yang ikut dicari: nama, ruangan, kegiatan, waktu, tanggal, catatan, status
-    // (kolom berkas & aksi dilewati supaya "Buka"/"Unduh"/"Setujui" tidak ikut cocok)
-    var SEARCH_COLS = [1, 2, 3, 4, 5, 7, 8];
+    let current = null;
 
-    var index = rows.map(function (row) {
-        var text = SEARCH_COLS.map(function (i) {
-            return row.cells[i] ? row.cells[i].textContent : '';
-        }).join(' ');
-        return text.replace(/\s+/g, ' ').toLowerCase();
-    });
+    const reasonModal = document.getElementById('fkvReasonModal');
+    const reasonInput = document.getElementById('fkvReasonInput');
+    const reasonDesc = document.getElementById('fkvReasonDesc');
 
-    function applyFilter() {
-        var q = input.value.trim().toLowerCase();
-        var terms = q ? q.split(' ') : [];
-        var shown = 0;
+    const modal = document.getElementById('fkvModal');
+    const dialog = modal.querySelector('.fkv-dialog');
 
-        rows.forEach(function (row, i) {
-            var match = terms.every(function (t) { return index[i].indexOf(t) !== -1; });
-            row.hidden = !match;
-            if (match) shown++;
-        });
+    const icon = document.getElementById('fkvDlgIc');
+    const title = document.getElementById('fkvDlgTitle');
+    const desc = document.getElementById('fkvDlgDesc');
+    const confirmBtn = document.getElementById('fkvConfirm');
 
-        clearBtn.hidden = !q;
-        pill.textContent = q ? (shown + ' dari ' + total + ' pengajuan') : (total + ' pengajuan');
-        if (noResult) noResult.hidden = !(total > 0 && shown === 0);
+    function closeAll() {
+        reasonModal.hidden = true;
+        modal.hidden = true;
+        current = null;
     }
 
-    input.addEventListener('input', applyFilter);
-    input.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { input.value = ''; applyFilter(); }
+    function showConfirm(action) {
+
+        if (!current) return;
+
+        const kegiatan = current.card.dataset.kegiatan;
+        const pengaju = current.card.dataset.pengaju;
+        const approve = action === 'approve';
+
+        current.action = action;
+
+        dialog.className =
+            'fkv-dialog ' + (approve ? 'is-ok' : 'is-no');
+
+        icon.innerHTML = approve
+            ? '✓'
+            : '×';
+
+        title.textContent = approve
+            ? 'Setujui pengajuan?'
+            : 'Tolak pengajuan?';
+
+        desc.textContent = approve
+            ? 'Pengajuan "' + kegiatan +
+              '" akan disetujui dan diteruskan ke fakultas.'
+            : 'Pengajuan "' + kegiatan +
+              '" oleh ' + pengaju + ' akan ditolak.';
+
+        confirmBtn.className =
+            'fkv-btn ' + (approve ? 'fkv-go-ok' : 'fkv-go-no');
+
+        modal.hidden = false;
+    }
+
+    document.querySelectorAll('.fkv-actions [data-act]')
+        .forEach(function (btn) {
+
+            btn.addEventListener('click', function () {
+
+                const card = btn.closest('.fkv-card');
+                const form = btn.closest('form');
+
+                current = { form: form, card: card };
+
+                if (btn.dataset.act === 'reject') {
+
+                    reasonInput.value = '';
+
+                    reasonDesc.textContent =
+                        'Pengajuan "' + card.dataset.kegiatan +
+                        '" oleh ' + card.dataset.pengaju +
+                        ' akan ditolak.';
+
+                    reasonModal.hidden = false;
+                    reasonInput.focus();
+
+                } else {
+                    showConfirm('approve');
+                }
+
+            });
+
+        });
+
+    document.getElementById('fkvReasonSubmit')
+        .addEventListener('click', function () {
+
+            if (!reasonInput.value.trim()) {
+                alert('Alasan penolakan wajib diisi.');
+                reasonInput.focus();
+                return;
+            }
+
+            reasonModal.hidden = true;
+            showConfirm('reject');
+
+        });
+
+    confirmBtn.addEventListener('click', function () {
+
+        if (!current) return;
+
+        const form = current.form;
+        const action = current.action;
+
+        form.querySelector('[name="action"]').value = action;
+
+        if (action === 'reject') {
+            const alasan = reasonInput.value.trim();
+
+            if (!alasan) {
+                alert('Alasan penolakan wajib diisi.');
+                return;
+            }
+
+            form.querySelector('[name="alasan"]').value = alasan;
+        }
+
+        form.submit();
+
     });
-    clearBtn.addEventListener('click', function () {
-        input.value = '';
-        applyFilter();
-        input.focus();
+
+    document.getElementById('fkvReasonCancel')
+        .addEventListener('click', closeAll);
+
+    document.getElementById('fkvCancel')
+        .addEventListener('click', closeAll);
+
+    [reasonModal, modal].forEach(function (element) {
+        element.addEventListener('click', function (event) {
+            if (event.target === element) closeAll();
+        });
     });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeAll();
+    });
+
+
+    /* PENCARIAN */
+    const search = document.getElementById('fkvSearch');
+    const cards = document.querySelectorAll('.fkv-card');
+    const noResult = document.getElementById('fkvNoResult');
+
+    search.addEventListener('input', function () {
+
+        const keyword = search.value.trim().toLowerCase();
+        let shown = 0;
+
+        cards.forEach(function (card) {
+
+            const text = card.dataset.search.toLowerCase();
+            const match = text.includes(keyword);
+
+            card.hidden = !match;
+
+            if (match) shown++;
+
+        });
+
+        noResult.hidden = !(cards.length && shown === 0);
+
+    });
+
 })();
 </script>
 

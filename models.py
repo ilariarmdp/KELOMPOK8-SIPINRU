@@ -130,7 +130,7 @@ class Booking(BaseModel):
 
     # nama file upload (dipakai di app.py: booking.surat_izin / booking.ktm)
     surat_izin = db.Column(db.String(255))
-    ktm = db.Column(db.String(255))
+    ktm = db.Column(db.String(255), nullable=True)
 
     # alias agar template bisa memakai booking.notes
     @property
