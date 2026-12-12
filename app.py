@@ -364,15 +364,33 @@ def notifications_count():
 def admin():
     if request.method == 'POST':
         try:
-            admin_validasi.proses(request.form.get('booking_id', type=int),
-                                  request.form.get('action'),
-                                  request.form.get('alasan'))
+            booking = admin_validasi.proses(
+                request.form.get('booking_id', type=int),
+                request.form.get('action'),
+                request.form.get('alasan')
+            )
+
+            if request.form.get('action') == 'approve':
+                flash(
+                    'Validasi berhasil! Pengajuan berhasil disetujui.',
+                    'success'
+                )
+            else:
+                flash(
+                    'Pengajuan berhasil ditolak.',
+                    'success'
+                )
+
         except ValidasiError as e:
             db.session.rollback()
             flash(str(e), 'danger')
+
         return redirect(url_for('admin'))
 
-    bookings = Booking.query.order_by(Booking.start_time.desc()).all()
+    bookings = Booking.query.order_by(
+        Booking.start_time.desc()
+    ).all()
+
     return render_template(
         'data_pengajuan.html',
         data=bookings,
@@ -731,7 +749,12 @@ def jadwal_admin():
         .order_by(Booking.start_time.asc())
         .all()
     )
-    rooms = [r for r in semua_ruangan() if r.status == 'Bisa Dipakai']
+
+    # Mengambil semua ruangan yang statusnya bisa dipakai
+    rooms = [
+        r for r in semua_ruangan()
+        if r.status == 'Bisa Dipakai'
+    ]
 
     return render_template(
         'jadwal_admin.html',
@@ -836,39 +859,55 @@ def jadwal_hapus(jid):
 @login_required
 @role_required('admin')
 def laporan_admin():
-    bookings = (
-        Booking.query
-        .filter_by(status='approved')   # laporan = data final
-        .order_by(Booking.start_time.desc())
-        .all()
-    )
+    # Mengambil seluruh peminjaman yang sudah disetujui
+    query = Booking.query.filter_by(status='approved')
+
+    # Mengambil pilihan bulan dan tahun dari dropdown
+    bulan = request.args.get('bulan', '')
+    tahun = request.args.get('tahun', '')
+
+    # Menyediakan pilihan 5 tahun terakhir, termasuk tahun sekarang.
+    # Pilihan tahun tetap muncul meskipun belum ada data peminjaman pada tahun tersebut.
+    tahun_sekarang = datetime.now().year
+    tahun_opsi = [
+        tahun_sekarang - i
+        for i in range(5)
+    ]
+
+    # Filter berdasarkan bulan dan tahun
+    if bulan and tahun:
+        try:
+            bulan_int = int(bulan)
+            tahun_int = int(tahun)
+
+            awal = datetime(tahun_int, bulan_int, 1)
+
+            if bulan_int == 12:
+                akhir = datetime(tahun_int + 1, 1, 1)
+            else:
+                akhir = datetime(tahun_int, bulan_int + 1, 1)
+
+            query = query.filter(
+                Booking.start_time >= awal,
+                Booking.start_time < akhir
+            )
+
+        except ValueError:
+            bulan = ''
+            tahun = ''
+
+    bookings = query.order_by(
+        Booking.start_time.desc()
+    ).all()
 
     return render_template(
         'laporan_peminjaman.html',
-        bookings=bookings
+        bookings=bookings,
+        bulan=bulan,
+        tahun=tahun,
+        tahun_opsi=tahun_opsi,
+        title="Laporan Peminjaman"
     )
-
-
-@app.route('/admin/ruangan/edit/<int:id>', methods=['GET', 'POST'])
-@login_required
-@role_required('admin')
-def edit_ruangan(id):
-    room = Room.query.get_or_404(id)
-    form = RuanganForm(obj=room)   # ← SATU-SATUNYA YANG BENAR
-
-    if form.validate_on_submit():
-        room.name = form.nama_ruangan.data
-        room.capacity = form.kapasitas.data
-        room.description = form.fasilitas.data
-        room.status = form.status.data
-
-        db.session.commit()
-        flash('Data ruangan berhasil diperbarui', 'success')
-        return redirect(url_for('data_ruangan'))
-
-    return render_template('ruangan_edit.html', form=form, title="Edit Ruangan")
-
-
 
 @app.route('/hapus-ruangan/<int:id>', methods=['POST'])
 @login_required
@@ -905,6 +944,42 @@ def tambah_ruangan():
             flash(str(e), 'danger')
 
     return render_template('ruangan_edit.html', form=form, title="Tambah Ruangan")
+
+# =========================
+# EDIT RUANGAN
+# =========================
+
+@app.route('/admin/ruangan/edit/<int:id>', methods=['GET', 'POST'])
+@login_required
+@role_required('admin')
+def edit_ruangan(id):
+    room = Room.query.get_or_404(id)
+
+    form = RuanganForm()
+
+    # Mengisi form dengan data ruangan yang sudah tersimpan
+    if request.method == 'GET':
+        form.nama_ruangan.data = room.name
+        form.kapasitas.data = room.capacity
+        form.fasilitas.data = room.description
+        form.status.data = room.status
+
+    if form.validate_on_submit():
+        room.name = form.nama_ruangan.data
+        room.capacity = form.kapasitas.data
+        room.description = form.fasilitas.data
+        room.status = form.status.data
+
+        db.session.commit()
+
+        flash('Data ruangan berhasil diperbarui.', 'success')
+        return redirect(url_for('data_ruangan'))
+
+    return render_template(
+        'ruangan_edit.html',
+        form=form,
+        title='Edit Ruangan'
+    )
 
 # =========================
 # FAKULTAS

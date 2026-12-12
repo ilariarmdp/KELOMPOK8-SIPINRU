@@ -565,10 +565,16 @@
 
     <label>
       <span>Ruangan <span class="jd-required">*</span></span>
+
       <select id="f-room" required>
+        <option value="">Pilih Ruangan</option>
+
         {% for r in rooms %}
-        <option value="{{ r.id }}">{{ r.name }}</option>
+          <option value="{{ r.id }}">
+            {{ r.name }}
+          </option>
         {% endfor %}
+
       </select>
     </label>
 

@@ -116,13 +116,67 @@
       <button type="button" class="lp-tab" data-f="rejected" role="tab">Ditolak <b id="tb-rejected">0</b></button>
     </div>
     <div class="lp-find">
-      <select class="lp-field" id="lp-period" aria-label="Filter periode">
-        <option value="all">Semua periode</option>
-        <option value="today">Hari ini</option>
-        <option value="week">Minggu ini</option>
-        <option value="month">Bulan ini</option>
-      </select>
-      <input type="search" class="lp-field search" id="lp-search" placeholder="Cari pemohon, ruangan, kegiatan" aria-label="Cari">
+
+  <form method="GET"
+        action="{{ url_for('laporan_admin') }}"
+        id="filter-periode"
+        style="display: flex; gap: 10px; flex-wrap: wrap;">
+
+    <!-- Dropdown Bulan -->
+    <select name="bulan"
+            class="lp-field"
+            aria-label="Bulan"
+            onchange="this.form.submit()">
+
+      <option value="">Bulan</option>
+
+      {% for nomor, nama in [
+        (1, 'Januari'),
+        (2, 'Februari'),
+        (3, 'Maret'),
+        (4, 'April'),
+        (5, 'Mei'),
+        (6, 'Juni'),
+        (7, 'Juli'),
+        (8, 'Agustus'),
+        (9, 'September'),
+        (10, 'Oktober'),
+        (11, 'November'),
+        (12, 'Desember')
+      ] %}
+
+        <option value="{{ nomor }}"
+          {% if bulan == nomor|string %}selected{% endif %}>
+          {{ nama }}
+        </option>
+
+      {% endfor %}
+    </select>
+
+    <!-- Dropdown Tahun -->
+    <select name="tahun"
+            class="lp-field"
+            aria-label="Tahun"
+            onchange="this.form.submit()">
+
+      <option value="">Tahun</option>
+
+      {% for t in tahun_opsi %}
+        <option value="{{ t }}"
+          {% if tahun == t|string %}selected{% endif %}>
+          {{ t }}
+        </option>
+      {% endfor %}
+
+    </select>
+
+  </form>
+
+  <input type="search"
+         class="lp-field search"
+         id="lp-search"
+         placeholder="Cari pemohon, ruangan, kegiatan"
+         aria-label="Cari">
     </div>
   </div>
 
@@ -189,8 +243,6 @@
   var emptyRow = document.getElementById("lp-empty");
   var filter = "all";
 
-  function pad(n) { return n < 10 ? "0" + n : "" + n; }
-  function dkey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function set(id, v) { document.getElementById(id).textContent = v; }
 
   // ---- hitung total (tidak terpengaruh filter) ----
@@ -218,12 +270,10 @@
 
   function apply() {
     var q = document.getElementById("lp-search").value.trim().toLowerCase();
-    var rg = range(document.getElementById("lp-period").value);
     var shown = 0;
     rows.forEach(function (r) {
       var ok = (filter === "all" || r.dataset.status === filter) &&
-               (!rg || (r.dataset.date >= rg[0] && r.dataset.date <= rg[1])) &&
-               (!q || r.textContent.toLowerCase().indexOf(q) !== -1);
+              (!q || r.textContent.toLowerCase().indexOf(q) !== -1);
       r.hidden = !ok;
       if (ok) { shown++; r.querySelector(".c-no").textContent = shown; }
     });
@@ -239,7 +289,6 @@
       apply();
     });
   });
-  document.getElementById("lp-period").addEventListener("change", apply);
   document.getElementById("lp-search").addEventListener("input", apply);
   document.getElementById("lp-print").addEventListener("click", function () { window.print(); });
 
