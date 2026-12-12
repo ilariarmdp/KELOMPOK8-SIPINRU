@@ -1,0 +1,73 @@
+{# Popup X merah untuk ruangan bentrok. Tampil hanya kalau app.py mengirim popup_bentrok. #}
+{% if popup_bentrok %}
+<div class="bk-modal" id="bkModal" role="alertdialog" aria-modal="true" aria-labelledby="bkTitle" aria-describedby="bkDesc">
+  <div class="bk-dialog">
+    <div class="bk-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path class="bk-x1" d="M6 6l12 12"/>
+        <path class="bk-x2" d="M18 6L6 18"/>
+      </svg>
+    </div>
+    <h3 id="bkTitle">Ruangan tidak bisa dipakai</h3>
+    <p id="bkDesc">{{ popup_bentrok }}</p>
+    <button type="button" class="bk-btn" id="bkClose">Mengerti</button>
+  </div>
+</div>
+
+<style>
+@keyframes bkFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bkPop  { from { opacity: 0; transform: scale(.88) translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes bkDraw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes bkRing { 0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, .45); } 100% { box-shadow: 0 0 0 18px rgba(225, 29, 72, 0); } }
+
+.bk-modal {
+  position: fixed; inset: 0; z-index: 3000;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(11, 45, 92, .5);
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+  animation: bkFade .25s ease;
+}
+.bk-modal[hidden] { display: none; }
+.bk-dialog {
+  width: min(420px, 100%); box-sizing: border-box;
+  padding: 32px 28px 26px; text-align: center;
+  background: #fff; border-radius: 26px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, .3);
+  animation: bkPop .38s cubic-bezier(.2, .9, .3, 1.2);
+}
+.bk-icon {
+  width: 76px; height: 76px; margin: 0 auto 16px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: #ffe1e6; color: #e11d48;
+  animation: bkRing 1.4s ease-out .2s 2;
+}
+.bk-icon svg { width: 38px; height: 38px; }
+.bk-icon path { stroke-dasharray: 20; animation: bkDraw .4s ease-out .25s backwards; }
+.bk-icon .bk-x2 { animation-delay: .4s; }
+.bk-dialog h3 { margin: 0 0 8px; font-size: 21px; font-weight: 700; color: #0b2d5c; }
+.bk-dialog p  { margin: 0 0 24px; font-size: 14.5px; line-height: 1.65; color: #5f6b7a; }
+.bk-btn {
+  border: 0; cursor: pointer; padding: 11px 30px; border-radius: 999px;
+  background: #e11d48; color: #fff;
+  font: inherit; font-size: 14.5px; font-weight: 700;
+  transition: filter .15s, transform .1s;
+}
+.bk-btn:hover { filter: brightness(.94); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .bk-modal, .bk-dialog, .bk-icon, .bk-icon path { animation: none !important; }
+}
+</style>
+
+<script>
+(function () {
+  var modal = document.getElementById('bkModal');
+  if (!modal) return;
+  var btn = document.getElementById('bkClose');
+  function tutup() { modal.hidden = true; }
+  btn.addEventListener('click', tutup);
+  modal.addEventListener('click', function (e) { if (e.target === modal) tutup(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) tutup(); });
+  btn.focus();
+})();
+</script>
+{% endif %}
