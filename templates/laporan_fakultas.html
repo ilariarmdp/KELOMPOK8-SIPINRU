@@ -33,10 +33,23 @@
       <p>Rekap pengajuan peminjaman ruangan yang sudah divalidasi fakultas.</p>
     </div>
     <div class="rp-export">
-      <a class="rp-btn rp-btn-ghost" href="{{ url_for('fakultas_laporan_export', status=status, bulan=bulan or None) }}">{{ ico('dl') }} Ekspor CSV</a>
-      <button type="button" class="rp-btn" id="rpPrint">{{ ico('print') }} Cetak</button>
-    </div>
-  </header>
+    <button type="button"
+            class="rp-btn rp-btn-ghost"
+            id="rpExport"
+            data-url="{{ url_for('fakultas_laporan_export', status=status, bulan=bulan or None) }}"
+            {% if not data %}disabled{% endif %}>
+        {{ ico('dl') }} Ekspor CSV
+    </button>
+
+    <button type="button"
+            class="rp-btn"
+            id="rpPrint"
+            {% if not data %}disabled{% endif %}>
+        {{ ico('print') }} Cetak
+    </button>
+
+  </div>
+    </header>
 
   {# ===== Ringkasan ===== #}
   <section class="rp-stats rp-noprint">
@@ -62,27 +75,91 @@
   {# ===== Filter ===== #}
   <div class="rp-tools rp-noprint">
     <div class="rp-pills">
-      <a class="rp-pill {{ 'is-on' if status == 'all' }}" href="{{ url_for('fakultas_laporan', bulan=bulan or None) }}">Semua <em>{{ stat.total }}</em></a>
-      <a class="rp-pill {{ 'is-on' if status == 'approved' }}" href="{{ url_for('fakultas_laporan', status='approved', bulan=bulan or None) }}">Disetujui <em>{{ stat.ok }}</em></a>
-      <a class="rp-pill {{ 'is-on' if status == 'rejected_fakultas' }}" href="{{ url_for('fakultas_laporan', status='rejected_fakultas', bulan=bulan or None) }}">Ditolak <em>{{ stat.no }}</em></a>
-    </div>
+    <a class="rp-pill {{ 'is-on' if status == 'all' }}"
+       href="{{ url_for('fakultas_laporan', status='all', bulan=bulan or None, tahun=tahun or None) }}">
+        Semua <em>{{ stat.total }}</em>
+    </a>
+    <a class="rp-pill {{ 'is-on' if status == 'approved' }}"
+       href="{{ url_for('fakultas_laporan', status='approved', bulan=bulan or None, tahun=tahun or None) }}">
+        Disetujui <em>{{ stat.ok }}</em>
+    </a>
+    <a class="rp-pill {{ 'is-on' if status == 'rejected_fakultas' }}"
+       href="{{ url_for('fakultas_laporan', status='rejected_fakultas', bulan=bulan or None, tahun=tahun or None) }}">
+        Ditolak <em>{{ stat.no }}</em>
+    </a>
+</div>
 
     <div class="rp-filters">
-      <form method="get" class="rp-select">
+
+    <form method="get"
+          class="rp-select"
+          style="display:flex; gap:10px; flex-wrap:wrap;">
+
         <input type="hidden" name="status" value="{{ status }}">
-        <select name="bulan" onchange="this.form.submit()" aria-label="Filter periode">
-          <option value="">Semua periode</option>
-          {% for val, lab in bulan_opsi %}
-          <option value="{{ val }}" {{ 'selected' if val == bulan }}>{{ lab }}</option>
-          {% endfor %}
+
+        <!-- DROPDOWN BULAN -->
+        <select name="bulan"
+                onchange="this.form.submit()"
+                aria-label="Filter bulan">
+
+            <option value="">Semua bulan</option>
+
+            {% for nomor, nama in [
+                (1, 'Januari'),
+                (2, 'Februari'),
+                (3, 'Maret'),
+                (4, 'April'),
+                (5, 'Mei'),
+                (6, 'Juni'),
+                (7, 'Juli'),
+                (8, 'Agustus'),
+                (9, 'September'),
+                (10, 'Oktober'),
+                (11, 'November'),
+                (12, 'Desember')
+            ] %}
+
+                <option value="{{ nomor }}"
+                    {% if bulan == nomor|string %}selected{% endif %}>
+                    {{ nama }}
+                </option>
+
+            {% endfor %}
+
         </select>
-      </form>
-      <label class="rp-search">
+
+
+        <!-- DROPDOWN TAHUN -->
+        <select name="tahun"
+                onchange="this.form.submit()"
+                aria-label="Filter tahun">
+
+            <option value="">Semua tahun</option>
+
+            {% for t in tahun_opsi %}
+
+                <option value="{{ t }}"
+                    {% if tahun == t|string %}selected{% endif %}>
+                    {{ t }}
+                </option>
+
+            {% endfor %}
+
+        </select>
+
+    </form>
+
+
+    <!-- PENCARIAN -->
+    <label class="rp-search">
         {{ ico('search') }}
-        <input type="text" id="rpSearch" placeholder="Cari pemohon, ruangan, kegiatan..." autocomplete="off">
-      </label>
-    </div>
-  </div>
+
+        <input type="text"
+               id="rpSearch"
+               placeholder="Cari pemohon, ruangan, kegiatan..."
+               autocomplete="off">
+    </label>
+</div>
 
   {# ===== Tabel ===== #}
   <div class="rp-card">
@@ -95,42 +172,69 @@
           </tr>
         </thead>
         <tbody id="rpBody">
-          {% for item in data %}
-          <tr class="rp-row" style="--i: {{ [loop.index0, 14]|min }}"
-              data-search="{{ item.nama_pengaju }} {{ item.room.name if item.room else '' }} {{ item.kegiatan }}">
-            <td>{{ loop.index }}</td>
-            <td class="t-left">
-              <div class="rp-person"><span class="rp-ava">{{ (item.nama_pengaju or '?')[0]|upper }}</span><span>{{ item.nama_pengaju }}</span></div>
-            </td>
-            <td>{{ item.room.name if item.room else '-' }}</td>
-            <td class="t-left">{{ item.kegiatan }}</td>
-            <td>{{ item.start_time.strftime('%d-%m-%Y') }}</td>
-            <td class="nowrap">{{ item.start_time.strftime('%H:%M') }} - {{ item.end_time.strftime('%H:%M') }}</td>
-            <td class="t-left rp-note">{{ item.notes if item.notes else '-' }}</td>
-            <td>
-              {% if item.status == 'approved' %}
-              <span class="rp-badge b-ok">{{ ico('check') }} Disetujui</span>
-              {% else %}
-              <span class="rp-badge b-no">{{ ico('x') }} Ditolak</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% else %}
-          <tr class="rp-none"><td colspan="8">
-            <div class="rp-empty">
-              <div class="rp-empty-ic">{{ ico('doc') }}</div>
-              <h3>Belum ada data laporan</h3>
-              <p>Pengajuan yang sudah diputuskan fakultas akan muncul di sini.</p>
+<tbody id="rpBody">
+
+    {% for item in data %}
+    <tr class="rp-row"
+        style="--i: {{ [loop.index0, 14]|min }}"
+        data-search="{{ item.nama_pengaju }} {{ item.room.name if item.room else '' }} {{ item.kegiatan }}">
+
+        <td>{{ loop.index }}</td>
+
+        <td class="t-left">
+            <div class="rp-person">
+                <span class="rp-ava">
+                    {{ (item.nama_pengaju or '?')[0]|upper }}
+                </span>
+                <span>{{ item.nama_pengaju }}</span>
             </div>
-          </td></tr>
-          {% endfor %}
-          <tr class="rp-none" id="rpNoResult" hidden><td colspan="8">
+        </td>
+
+        <td>{{ item.room.name if item.room else '-' }}</td>
+        <td class="t-left">{{ item.kegiatan }}</td>
+        <td>{{ item.start_time.strftime('%d-%m-%Y') }}</td>
+
+        <td class="nowrap">
+            {{ item.start_time.strftime('%H:%M') }} -
+            {{ item.end_time.strftime('%H:%M') }}
+        </td>
+
+        <td class="t-left rp-note">
+            {{ item.notes if item.notes else '-' }}
+        </td>
+
+        <td>
+            {% if item.status == 'approved' %}
+                <span class="rp-badge b-ok">
+                    {{ ico('check') }} Disetujui
+                </span>
+            {% else %}
+                <span class="rp-badge b-no">
+                    {{ ico('x') }} Ditolak
+                </span>
+            {% endif %}
+        </td>
+
+    </tr>
+    {% endfor %}
+
+    <!-- SATU-SATUNYA PESAN KOSONG -->
+    <tr class="rp-none" id="rpNoResult" hidden>
+        <td colspan="8">
             <div class="rp-empty">
-              <div class="rp-empty-ic">{{ ico('search') }}</div>
-              <h3>Tidak ditemukan</h3>
-              <p>Coba kata kunci lain.</p>
+                <div class="rp-empty-ic">
+                    {{ ico('doc') }}
+                </div>
+
+                <h3>Tidak ada data yang harus dicetak.</h3>
+
+                <p>
+                    Belum ada laporan peminjaman pada periode
+                    atau status yang dipilih.
+                </p>
             </div>
-          </td></tr>
+        </td>
+    </tr>
         </tbody>
       </table>
     </div>
@@ -168,6 +272,26 @@
 .rp-btn::after { content:""; position:absolute; top:0; left:0; width:35%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);
                  transform:translateX(-130%) skewX(-20deg); animation:rpShine 4.5s ease-in-out 1.5s infinite; }
 .rp-btn-ghost { background:#fff; color:var(--navy); box-shadow:inset 0 0 0 1.6px var(--navy); }
+.rp-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    pointer-events: none;
+    transform: none;
+    box-shadow: none;
+    background: #e5e7eb;
+    color: #6b7280;
+}
+
+.rp-btn:disabled::after {
+    display: none;
+}
+
+.rp-btn:hover:not(:disabled) {
+    background: var(--yellow);
+    color: var(--navy);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(245,181,46,.35);
+}
 
 /* ---- Kartu ringkasan ---- */
 .rp-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:22px; }
@@ -210,7 +334,31 @@
 .rp-search input { flex:1; border:0; outline:0; background:none; font:inherit; font-size:14px; color:#1f2937; }
 
 /* ---- Tabel ---- */
-.rp-card { background:#fff; border:1px solid var(--line); border-radius:22px; box-shadow:0 10px 26px rgba(11,45,92,.07); overflow:hidden; animation:rpUp .7s cubic-bezier(.2,.7,.2,1) .45s backwards; }
+.rp-card {
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: 0 10px 26px rgba(11,45,92,.07);
+    overflow: hidden;
+    animation: rpUp .7s cubic-bezier(.2,.7,.2,1) .45s backwards;
+}
+
+.rp-tablewrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.rp-table {
+    width: 100%;
+    min-width: 900px;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 14.5px;
+}
+
 .rp-tablewrap { overflow-x:auto; }
 .rp-table { width:100%; border-collapse:collapse; font-size:14.5px; }
 .rp-table th { padding:15px 14px; background:var(--navy); color:#fff; font-size:13.5px; font-weight:600; text-align:center; white-space:nowrap; }
@@ -268,43 +416,175 @@
 
 <script>
 (function () {
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Angka hitung naik
-  document.querySelectorAll(".rp [data-count]").forEach(function (el) {
-    var target = parseInt(el.getAttribute("data-count"), 10);
-    if (!target || target < 1 || reduce) return;
-    var t0 = null;
-    el.textContent = "0";
-    setTimeout(function () {
-      requestAnimationFrame(function step(ts) {
-        if (!t0) t0 = ts;
-        var p = Math.min((ts - t0) / 1000, 1);
-        el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) requestAnimationFrame(step);
-      });
-    }, 300);
-  });
+    var reduce = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Pencarian
-  var input = document.getElementById("rpSearch");
-  var rows = document.querySelectorAll(".rp-row");
-  var noRes = document.getElementById("rpNoResult");
-  var info = document.getElementById("rpShown");
-  if (input) input.addEventListener("input", function () {
-    var q = input.value.trim().toLowerCase(), shown = 0;
-    rows.forEach(function (r) {
-      var ok = r.getAttribute("data-search").toLowerCase().indexOf(q) !== -1;
-      r.hidden = !ok;
-      if (ok) shown++;
+    // ANIMASI ANGKA RINGKASAN
+    document.querySelectorAll(".rp [data-count]").forEach(function (el) {
+
+        var target = parseInt(el.getAttribute("data-count"), 10);
+
+        if (!target || target < 1 || reduce) return;
+
+        var t0 = null;
+        el.textContent = "0";
+
+        setTimeout(function () {
+
+            requestAnimationFrame(function step(ts) {
+
+                if (!t0) t0 = ts;
+
+                var p = Math.min((ts - t0) / 1000, 1);
+
+                el.textContent = Math.round(
+                    target * (1 - Math.pow(1 - p, 3))
+                );
+
+                if (p < 1) {
+                    requestAnimationFrame(step);
+                }
+
+            });
+
+        }, 300);
+
     });
-    if (noRes) noRes.hidden = !(rows.length && shown === 0);
-    if (info) info.textContent = "Menampilkan " + shown + " dari " + rows.length + " data";
-  });
 
-  // Cetak
-  var pbtn = document.getElementById("rpPrint");
-  if (pbtn) pbtn.addEventListener("click", function () { window.print(); });
+
+    // ELEMEN
+    var input = document.getElementById("rpSearch");
+    var rows = Array.from(document.querySelectorAll(".rp-row"));
+    var noRes = document.getElementById("rpNoResult");
+    var info = document.getElementById("rpShown");
+
+    var printBtn = document.getElementById("rpPrint");
+    var exportBtn = document.getElementById("rpExport");
+
+
+    // FILTER PENCARIAN
+    function applySearch() {
+
+        var q = input.value.trim().toLowerCase();
+        var shown = 0;
+
+        rows.forEach(function (row) {
+
+            var text = row.getAttribute("data-search") || "";
+
+            var match = text.toLowerCase().indexOf(q) !== -1;
+
+            row.hidden = !match;
+
+            if (match) {
+                shown++;
+            }
+
+        });
+
+
+        // CEK DATA YANG TAMPIL
+        var adaData = shown > 0;
+
+
+        // NONAKTIFKAN TOMBOL JIKA KOSONG
+        printBtn.disabled = !adaData;
+        exportBtn.disabled = !adaData;
+
+
+        // PESAN JIKA TIDAK ADA DATA
+        if (noRes) {
+            noRes.hidden = adaData;
+
+            if (!adaData) {
+                var heading = noRes.querySelector("h3");
+                var paragraph = noRes.querySelector("p");
+
+                if (input.value.trim() !== "") {
+                    heading.textContent = "Tidak ditemukan";
+                    paragraph.textContent = "Coba kata kunci pencarian lain.";
+                } else {
+                    heading.textContent = "Tidak ada data yang harus dicetak.";
+                    paragraph.textContent =
+                        "Belum ada laporan peminjaman pada periode atau status yang dipilih.";
+                }
+            }
+        }
+
+
+        // JUMLAH DATA
+        if (info) {
+
+            info.textContent =
+                "Menampilkan " + shown + " dari " + rows.length + " data";
+
+        }
+
+    }
+
+
+    // EVENT PENCARIAN
+    if (input) {
+        input.addEventListener("input", applySearch);
+    }
+
+
+    // TOMBOL CETAK
+    if (printBtn) {
+
+        printBtn.addEventListener("click", function () {
+
+            if (this.disabled) return;
+
+            var visibleRows = rows.filter(function (row) {
+                return !row.hidden;
+            });
+
+            if (visibleRows.length === 0) {
+                this.disabled = true;
+                exportBtn.disabled = true;
+                return;
+            }
+
+            window.print();
+
+        });
+
+    }
+
+
+    // TOMBOL EKSPOR CSV
+    if (exportBtn) {
+
+        exportBtn.addEventListener("click", function () {
+
+            if (this.disabled) return;
+
+            var visibleRows = rows.filter(function (row) {
+                return !row.hidden;
+            });
+
+            if (visibleRows.length === 0) {
+                this.disabled = true;
+                printBtn.disabled = true;
+                return;
+            }
+
+            var url = this.getAttribute("data-url");
+
+            if (url) {
+                window.location.href = url;
+            }
+
+        });
+
+    }
+
+
+    // JALANKAN SAAT HALAMAN DIBUKA
+    applySearch();
+
 })();
 </script>
 
