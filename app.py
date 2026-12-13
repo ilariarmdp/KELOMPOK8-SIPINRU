@@ -1157,28 +1157,122 @@ def ambil_laporan_fakultas(bulan='', status='all'):
 @login_required
 @role_required('fakultas')
 def fakultas_laporan():
+
     status = request.args.get('status', 'all')
+
     if status not in ('approved', 'rejected_fakultas'):
         status = 'all'
 
-    opsi = sorted({b.start_time.strftime('%Y-%m') for b in ambil_laporan_fakultas()}, reverse=True)
+    # Pilihan bulan
     bulan = request.args.get('bulan', '')
-    if bulan not in opsi:
-        bulan = ''
 
-    semua_bulan = ambil_laporan_fakultas(bulan)
-    data = [b for b in semua_bulan if status == 'all' or b.status == status]
+    # Pilihan tahun: 2026 sampai 2022
+    tahun = request.args.get('tahun', '')
 
-    total = len(semua_bulan)
-    n_ok = sum(1 for b in semua_bulan if b.status == 'approved')
-    stat = {'total': total, 'ok': n_ok, 'no': total - n_ok,
-            'rate': round(n_ok * 100 / total) if total else 0}
+    tahun_opsi = list(range(2026, 2021, -1))
+
+    # Validasi bulan
+    if bulan:
+        try:
+            bulan_int = int(bulan)
+            if bulan_int < 1 or bulan_int > 12:
+                bulan = ''
+        except ValueError:
+            bulan = ''
+
+    # Validasi tahun
+    if tahun:
+        try:
+            tahun_int = int(tahun)
+            if tahun_int not in tahun_opsi:
+                tahun = ''
+        except ValueError:
+            tahun = ''
+
+    # Mengambil data laporan
+    query = Booking.query.filter(
+        Booking.status.in_(['approved', 'rejected_fakultas'])
+    )
+
+    # Filter bulan dan tahun
+    if bulan and tahun:
+        bulan_int = int(bulan)
+        tahun_int = int(tahun)
+
+        awal = datetime(tahun_int, bulan_int, 1)
+
+        if bulan_int == 12:
+            akhir = datetime(tahun_int + 1, 1, 1)
+        else:
+            akhir = datetime(tahun_int, bulan_int + 1, 1)
+
+        query = query.filter(
+            Booking.start_time >= awal,
+            Booking.start_time < akhir
+        )
+
+    elif tahun:
+        tahun_int = int(tahun)
+
+        awal = datetime(tahun_int, 1, 1)
+        akhir = datetime(tahun_int + 1, 1, 1)
+
+        query = query.filter(
+            Booking.start_time >= awal,
+            Booking.start_time < akhir
+        )
+
+    elif bulan:
+        query = query.filter(
+            db.extract('month', Booking.start_time) == int(bulan)
+        )
+
+    semua_data = query.order_by(
+        Booking.start_time.desc()
+    ).all()
+
+    # Filter status
+    data = [
+        b for b in semua_data
+        if status == 'all' or b.status == status
+    ]
+
+    # Ringkasan
+    total = len(semua_data)
+
+    n_ok = sum(
+        1 for b in semua_data
+        if b.status == 'approved'
+    )
+
+    stat = {
+        'total': total,
+        'ok': n_ok,
+        'no': total - n_ok,
+        'rate': round(n_ok * 100 / total) if total else 0
+    }
+
+    # Label periode
+    nama_bulan = NAMA_BULAN[int(bulan) - 1] if bulan else ''
+
+    if bulan and tahun:
+        periode = f"{nama_bulan} {tahun}"
+    elif tahun:
+        periode = tahun
+    elif bulan:
+        periode = nama_bulan
+    else:
+        periode = 'Semua periode'
 
     return render_template(
         'laporan_fakultas.html',
-        data=data, stat=stat, status=status, bulan=bulan,
-        bulan_opsi=[(v, label_bulan(v)) for v in opsi],
-        periode=label_bulan(bulan) if bulan else 'Semua periode',
+        data=data,
+        stat=stat,
+        status=status,
+        bulan=bulan,
+        tahun=tahun,
+        tahun_opsi=tahun_opsi,
+        periode=periode,
         dicetak=datetime.now().strftime('%d-%m-%Y %H:%M'),
         title="Laporan Peminjaman"
     )
@@ -1202,6 +1296,19 @@ def fakultas_laporan_export():
                     b.start_time.strftime('%d-%m-%Y'), b.start_time.strftime('%H:%M'),
                     b.end_time.strftime('%H:%M'), catatan,
                     'Disetujui' if b.status == 'approved' else 'Ditolak Fakultas'])
+
+        data = ambil_laporan_fakultas(
+        request.args.get('bulan', ''),
+        request.args.get('status', 'all')
+    )
+
+    if not data:
+        flash('Tidak ada data yang harus dicetak.', 'warning')
+        return redirect(url_for(
+            'fakultas_laporan',
+            bulan=request.args.get('bulan', ''),
+            status=request.args.get('status', 'all')
+        ))
 
     nama = f"laporan_peminjaman_{datetime.now().strftime('%Y%m%d')}.csv"
     return Response('\ufeff' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
