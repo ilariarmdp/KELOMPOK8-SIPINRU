@@ -27,7 +27,10 @@
   .ap .nf-when { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
   .ap .nf-msg { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--text); }
   .ap .nf-note { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); font-style: italic; }
-
+  .ap .nf-note.nf-rejection-reason {
+    color: #991b1b;
+    font-style: normal;
+  }
   @media (max-width: 520px) {
     .ap .nf-item { padding: 14px; gap: 12px; }
     .ap .nf-ic { width: 40px; height: 40px; font-size: 19px; }
@@ -86,6 +89,12 @@
             Pengajuan <strong>sedang menunggu validasi admin prodi</strong>.
           {% endif %}
         </p>
+
+        {% if booking.status in ['rejected', 'rejected_fakultas'] and booking.alasan_penolakan %}
+  <p class="nf-note nf-rejection-reason">
+    <strong>Alasan penolakan:</strong> {{ booking.alasan_penolakan }}
+  </p>
+{% endif %}
 
         {% if booking.notes %}
           <p class="nf-note">Catatan: {{ booking.notes }}</p>

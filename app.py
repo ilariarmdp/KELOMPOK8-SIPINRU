@@ -253,6 +253,11 @@ def book_room():
     form.ruangan.choices = [(r.id, r.name) for r in semua_ruangan()]
 
     if form.validate_on_submit():
+        # Pengajuan dengan waktu mulai yang sudah lewat tidak boleh disimpan.
+        if form.start_time.data <= datetime.now():
+            flash("Tanggal dan waktu sudah terlewat.", "danger")
+            return render_template('book_room.html', form=form, title="Peminjaman Ruangan")
+
         # Waktu selesai harus setelah waktu mulai
         if form.end_time.data <= form.start_time.data:
             flash("Waktu selesai harus lebih akhir dari waktu mulai.", "danger")
