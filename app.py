@@ -1244,19 +1244,7 @@ def fakultas_laporan_export():
                     b.end_time.strftime('%H:%M'), catatan,
                     'Disetujui' if b.status == 'approved' else 'Ditolak Fakultas',
                     alasan])
-
-        data = ambil_laporan_fakultas(
-        request.args.get('bulan', ''),
-        request.args.get('status', 'all')
-    )
-
-    if not data:
-        flash('Tidak ada data yang harus dicetak.', 'warning')
-        return redirect(url_for(
-            'fakultas_laporan',
-            bulan=request.args.get('bulan', ''),
-            status=request.args.get('status', 'all')
-        ))
+        
 
     nama = f"laporan_peminjaman_{datetime.now().strftime('%Y%m%d')}.csv"
     return Response('\ufeff' + buf.getvalue(), mimetype='text/csv; charset=utf-8',
