@@ -54,6 +54,13 @@ login_manager.login_view = 'login'
 login_manager.login_message = "Silakan login terlebih dahulu untuk mengakses halaman ini."
 login_manager.login_message_category = "warning"
 
+@login_manager.unauthorized_handler
+def belum_login():
+    if request.is_json:
+        return jsonify(ok=False, message='Silakan login terlebih dahulu.'), 401
+    flash(login_manager.login_message, 'warning')
+    return redirect(url_for('login', next=request.path))
+
 #Folder Upload
 UPLOAD_FOLDER = os.path.join(app.root_path, 'static', 'uploads')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -768,17 +775,27 @@ def jadwal_admin():
         title='Jadwal Ruangan'
     )
 
+@app.route('/admin/jadwal/data')
+@login_required
+@role_required('admin')
+def jadwal_data():
+    rows = Booking.query.filter_by(status='approved').all()
+    return jsonify([{'id': b.id, 'room_id': b.room_id, 'kegiatan': b.kegiatan} for b in rows])
 
 # [BARU] ---- TAMBAH / EDIT / HAPUS JADWAL (admin) ----
 def _baca_form_jadwal(data):
     """Validasi input form jadwal. Return (nilai, pesan_error)."""
+    if any(not isinstance(data.get(k, ''), str)
+           for k in ('kegiatan', 'nama_pengaju', 'tanggal', 'mulai', 'selesai')):
+        return None, 'Tipe data tidak valid'
+
     kegiatan = (data.get('kegiatan') or '').strip()
     host = (data.get('nama_pengaju') or '').strip()
     tanggal = (data.get('tanggal') or '').strip()
     mulai = (data.get('mulai') or '').strip()
     selesai = (data.get('selesai') or '').strip()
     room_id = data.get('room_id')
-
+    
     if not (room_id and kegiatan and host and tanggal and mulai and selesai):
         return None, 'Harap isi semua field wajib'
     try:
@@ -819,12 +836,12 @@ def jadwal_tambah():
     db.session.add(Booking(user_id=current_user.id, room_id=v['room'].id,
                            nama_pengaju=v['host'], kegiatan=v['kegiatan'],
                            start_time=v['start'], end_time=v['end'],
-                           status='approved', is_read=True))
+                           status='approved', is_read=True, ktm=''))
     db.session.commit()
     return jsonify(ok=True, message='Jadwal berhasil ditambahkan')
 
 
-@app.route('/admin/jadwal/<int:jid>/edit', methods=['POST'])
+@app.route('/admin/jadwal/<int:jid>/edit', methods=['POST', 'PUT'])
 @login_required
 @role_required('admin')
 def jadwal_edit(jid):
@@ -842,7 +859,7 @@ def jadwal_edit(jid):
     return jsonify(ok=True, message='Jadwal berhasil diperbarui')
 
 
-@app.route('/admin/jadwal/<int:jid>/hapus', methods=['POST'])
+@app.route('/admin/jadwal/<int:jid>/hapus', methods=['POST', 'DELETE'])
 @login_required
 @role_required('admin')
 def jadwal_hapus(jid):
