@@ -14,7 +14,7 @@
     },
     {
       "key": "password",
-      "value": "admin123"
+      "value": ""
     },
     {
       "key": "room_id",
@@ -38,7 +38,7 @@
     },
     {
       "key": "user_password",
-      "value": "user123"
+      "value": ""
     }
   ],
   "item": [
