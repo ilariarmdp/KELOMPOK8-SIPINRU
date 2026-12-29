@@ -1,0 +1,662 @@
+{
+  "info": {
+    "name": "SIPINRU API Test - Kelompok 8",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "email",
+      "value": "admin@unjani.ac.id"
+    },
+    {
+      "key": "password",
+      "value": "admin123"
+    },
+    {
+      "key": "room_id",
+      "value": "1"
+    },
+    {
+      "key": "tanggal",
+      "value": "2027-01-15"
+    },
+    {
+      "key": "csrf",
+      "value": ""
+    },
+    {
+      "key": "jid",
+      "value": ""
+    },
+    {
+      "key": "user_email",
+      "value": ""
+    },
+    {
+      "key": "user_password",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Reset sesi (logout)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Sesi direset', () => pm.expect(pm.response.code).to.be.oneOf([302,401]));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "02 NEG Tanpa kredensial",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/data"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "pm.test('ok = false dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "03 Ambil token CSRF",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/login/admin"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const m = pm.response.text().match(/name=\"csrf_token\"[^>]*value=\"([^\"]+)\"/);",
+              "pm.test('Token CSRF ada', () => pm.expect(m).to.not.be.null);",
+              "if (m) pm.collectionVariables.set('csrf', m[1]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03a NEG Password salah",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/login/admin",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "csrf_token",
+              "value": "{{csrf}}"
+            },
+            {
+              "key": "email",
+              "value": "{{email}}"
+            },
+            {
+              "key": "password",
+              "value": "salah-123"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "03b NEG Tetap ditolak setelah password salah",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/data"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "pm.test('ok = false dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "03c Login mahasiswa",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/login/user",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "csrf_token",
+              "value": "{{csrf}}"
+            },
+            {
+              "key": "email",
+              "value": "{{user_email}}"
+            },
+            {
+              "key": "password",
+              "value": "{{user_password}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 302', () => pm.response.to.have.status(302));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "03d NEG Mahasiswa akses API admin",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/data"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 403', () => pm.response.to.have.status(403));",
+              "pm.test('ok = false dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "03e Logout mahasiswa",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 302', () => pm.response.to.have.status(302));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "03f Ambil token CSRF admin",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/login/admin"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const m = pm.response.text().match(/name=\"csrf_token\"[^>]*value=\"([^\"]+)\"/);",
+              "pm.test('Token CSRF ada', () => pm.expect(m).to.not.be.null);",
+              "if (m) pm.collectionVariables.set('csrf', m[1]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Login admin",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{base_url}}/login/admin",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "csrf_token",
+              "value": "{{csrf}}"
+            },
+            {
+              "key": "email",
+              "value": "{{email}}"
+            },
+            {
+              "key": "password",
+              "value": "{{password}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 302', () => pm.response.to.have.status(302));",
+              "pm.test('Diarahkan ke dashboard', () => pm.expect(pm.response.headers.get('Location')).to.include('/dashboard'));"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      }
+    },
+    {
+      "name": "05 POST tambah jadwal",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/tambah",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"kegiatan\": \"Uji API\",\n  \"nama_pengaju\": \"Kelompok 8\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"mulai\": \"08:00\",\n  \"selesai\": \"09:00\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ok = true dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 GET daftar jadwal",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/data"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const row = pm.response.json().find(x => x.kegiatan === 'Uji API');",
+              "pm.test('Jadwal baru muncul', () => pm.expect(row).to.be.an('object'));",
+              "if (row) pm.collectionVariables.set('jid', row.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 PUT ubah jadwal",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/{{jid}}/edit",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"kegiatan\": \"Uji API\",\n  \"nama_pengaju\": \"Kelompok 8\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"mulai\": \"10:00\",\n  \"selesai\": \"11:00\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ok = true dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 NEG Parameter wajib kosong",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/tambah",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"nama_pengaju\": \"Kelompok 8\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"mulai\": \"08:00\",\n  \"selesai\": \"09:00\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('ok = false dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 NEG room_id bukan angka",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/tambah",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"room_id\": \"abc\",\n  \"kegiatan\": \"Uji API\",\n  \"nama_pengaju\": \"Kelompok 8\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"mulai\": \"08:00\",\n  \"selesai\": \"09:00\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('ok = false dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 NEG kegiatan berupa angka",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/tambah",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"kegiatan\": 123,\n  \"nama_pengaju\": \"Kelompok 8\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"mulai\": \"08:00\",\n  \"selesai\": \"09:00\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('ok = false dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 NEG Jadwal bentrok",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/tambah",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"kegiatan\": \"Uji API\",\n  \"nama_pengaju\": \"Kelompok 8\",\n  \"tanggal\": \"{{tanggal}}\",\n  \"mulai\": \"10:30\",\n  \"selesai\": \"11:30\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409', () => pm.response.to.have.status(409));",
+              "pm.test('ok = false dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 DELETE hapus jadwal",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/{{jid}}/hapus"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('ok = true dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(true); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 NEG Hapus yang sudah tidak ada",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/jadwal/{{jid}}/hapus"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));",
+              "pm.test('ok = false dan ada pesan', () => { const j = pm.response.json(); pm.expect(j.ok).to.eql(false); pm.expect(j.message).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 GET jumlah pengajuan pending",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/admin/notifikasi/count"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('pending berupa angka', () => pm.expect(pm.response.json().pending).to.be.a('number'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 GET jumlah notifikasi",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/notifications/count"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('count = 0 untuk admin', () => pm.expect(pm.response.json().count).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 GET status ruangan",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/ruangan-user/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Body berupa objek JSON', () => pm.expect(pm.response.json()).to.be.an('object'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
