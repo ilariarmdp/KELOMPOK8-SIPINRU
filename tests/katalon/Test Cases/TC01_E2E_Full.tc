@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description></description>
+   <name>TC01_E2E_Full</name>
+   <tag></tag>
+   <integratedEntity>
+      <productName>TESTOPS</productName>
+      <properties>
+         <entry>
+            <key>createdByName</key>
+            <value>Ilaria Ramadhania Putri</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByName</key>
+            <value>Ilaria Ramadhania Putri</value>
+         </entry>
+         <entry>
+            <key>createdByUuid</key>
+            <value>6aed707a-789a-4432-9ebb-b7d8bfd0c59a</value>
+         </entry>
+         <entry>
+            <key>lastModifiedByUuid</key>
+            <value>6aed707a-789a-4432-9ebb-b7d8bfd0c59a</value>
+         </entry>
+      </properties>
+      <type>TESTCASE</type>
+   </integratedEntity>
+   <comment></comment>
+   <recordOption>OTHER</recordOption>
+   <testCaseGuid>fb719a32-470e-4266-8b78-6ae03e13d7a0</testCaseGuid>
+</TestCaseEntity>

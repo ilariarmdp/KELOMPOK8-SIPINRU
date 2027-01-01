@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>span_</name>
+   <tag></tag>
+   <elementGuidId>3734ee33-2009-4ef1-b3b6-0135fea94832</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[@aria-label = 'Ajukan Peminjaman']//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' dk-ic ')]</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>[aria-label=&quot;Ajukan\ Peminjaman&quot;] .dk-ic</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorCollection>
+      <entry>
+         <key>SMART_LOCATOR</key>
+         <value>internal:label=&quot;Ajukan Peminjaman&quot;i</value>
+      </entry>
+   </smartLocatorCollection>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>span</value>
+      <webElementGuid>70b3cebd-1f0d-4b1e-b7d4-ddb96efe7622</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>class</name>
+      <type>Main</type>
+      <value>dk-ic</value>
+      <webElementGuid>9a61972b-1be1-4627-8a83-2197a9b9be94</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>aria-hidden</name>
+      <type>Main</type>
+      <value>true</value>
+      <webElementGuid>dc32df10-ed5b-4708-be60-2e8d9fbb42c7</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>📝</value>
+      <webElementGuid>77cebcc2-ffe1-44b5-9e76-6eb7516e2aa2</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-21414bb3095ba54a1aeb13d9245f7674</value>
+      <webElementGuid>b1457cc9-63aa-4295-812d-a00c0643d798</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[@aria-label = 'Ajukan Peminjaman']//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' dk-ic ')]</value>
+      <webElementGuid>b69388c1-a201-4a93-bc99-a72ad795937d</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[@aria-label = 'Ajukan Peminjaman']//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' dk-ic ')]</value>
+      <webElementGuid>1b0d952f-6c45-4c64-b5d3-3e0cbfb72fd6</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//span[(text() = '📝' or . = '📝')]</value>
+      <webElementGuid>a0939eef-0fe8-4e25-ad02-fc59bdcda3fc</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

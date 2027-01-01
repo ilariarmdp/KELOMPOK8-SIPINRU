@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>span__1</name>
+   <tag></tag>
+   <elementGuidId>492e06ca-226c-46f6-bc2d-546cd1679593</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[@aria-label = 'Notifikasi']//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' dk-ic ')]</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>[aria-label=&quot;Notifikasi&quot;] .dk-ic</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorCollection>
+      <entry>
+         <key>SMART_LOCATOR</key>
+         <value>internal:label=&quot;Notifikasi&quot;i</value>
+      </entry>
+   </smartLocatorCollection>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>span</value>
+      <webElementGuid>38f17c17-7f96-45ed-a63f-0ed30b1838b5</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>class</name>
+      <type>Main</type>
+      <value>dk-ic</value>
+      <webElementGuid>4cdb7735-ceba-4cf1-b947-d5135bfaab9e</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>aria-hidden</name>
+      <type>Main</type>
+      <value>true</value>
+      <webElementGuid>cf8f2df7-de61-47ab-94cf-e4bd8b4162df</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>🔔</value>
+      <webElementGuid>14b33d89-eef3-4662-baee-e21e05fb845f</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-d9d7f16c3449ba045a18a3b63ccd5157</value>
+      <webElementGuid>3756e0c9-cf88-4c55-a584-1fd97d20dee7</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[@aria-label = 'Notifikasi']//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' dk-ic ')]</value>
+      <webElementGuid>0f4b0e92-9e70-4b60-ab22-ef69f9c3da45</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[@aria-label = 'Notifikasi']//*[@class and contains(concat(' ', normalize-space(@class), ' '), ' dk-ic ')]</value>
+      <webElementGuid>fe38c798-14f6-42ee-b393-ac8365d7c21d</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//span[(text() = '🔔' or . = '🔔')]</value>
+      <webElementGuid>71737b90-f649-4bf9-a17f-0da1288d2cfc</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

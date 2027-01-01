@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>select_Ruangan _</name>
+   <tag></tag>
+   <elementGuidId>7b7d39c1-bdd6-47db-a749-006a4f8e4f60</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[@id = 'ruangan']</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>#ruangan</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorCollection>
+      <entry>
+         <key>SMART_LOCATOR</key>
+         <value>internal:label=&quot;Ruangan *&quot;i</value>
+      </entry>
+   </smartLocatorCollection>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>select</value>
+      <webElementGuid>d5676484-2882-43cf-a2ee-95d36f2c2beb</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>class</name>
+      <type>Main</type>
+      <value>form-control</value>
+      <webElementGuid>7345674f-a33e-481c-a561-d76a38df84ea</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>id</name>
+      <type>Main</type>
+      <value>ruangan</value>
+      <webElementGuid>f1983e1f-1eb6-4ee6-8fca-63e906c1e706</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>name</name>
+      <type>Main</type>
+      <value>ruangan</value>
+      <webElementGuid>5cfbc733-071e-40a1-bdcf-5e3b79e79189</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>2.62.72.83.1Lab FKG 1Lab FKG 2Lab FKG 3Lab Kimia MaterialLab Kimia MedisinalLab Kom 1Lab Kom 2Lab Kom 3Lab Kom 4Lab Komp 5Lab Pend FisikaLab Pend KimiaR.2-1 FSIR.2-2 FSIR.2-3 FSIR.2-4 FSIR.2-5 FSISmart Classroom</value>
+      <webElementGuid>c6862a13-455d-410b-8bda-7ef31a138a6e</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-910e8b9f7b6e51e1e60059f5e090db00</value>
+      <webElementGuid>c5a63d9c-c6de-4681-af74-9505925f5f7c</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[@id = 'ruangan']</value>
+      <webElementGuid>772f3963-de0a-4520-88d8-c78dd9faffc2</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[@id = 'ruangan']</value>
+      <webElementGuid>0e96f533-aca4-47d4-a79a-4905594122b5</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//select[@id = 'ruangan' and @name = 'ruangan' and (text() = '2.62.72.83.1Lab FKG 1Lab FKG 2Lab FKG 3Lab Kimia MaterialLab Kimia MedisinalLab Kom 1Lab Kom 2Lab Kom 3Lab Kom 4Lab Komp 5Lab Pend FisikaLab Pend KimiaR.2-1 FSIR.2-2 FSIR.2-3 FSIR.2-4 FSIR.2-5 FSISmart Classroom' or . = '2.62.72.83.1Lab FKG 1Lab FKG 2Lab FKG 3Lab Kimia MaterialLab Kimia MedisinalLab Kom 1Lab Kom 2Lab Kom 3Lab Kom 4Lab Komp 5Lab Pend FisikaLab Pend KimiaR.2-1 FSIR.2-2 FSIR.2-3 FSIR.2-4 FSIR.2-5 FSISmart Classroom')]</value>
+      <webElementGuid>631e90fe-c9c9-4b10-8a85-50023ba27c20</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>

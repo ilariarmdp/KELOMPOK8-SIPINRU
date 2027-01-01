@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebElementEntity>
+   <description></description>
+   <name>select_Jenis Kelamin _</name>
+   <tag></tag>
+   <elementGuidId>098ea5d3-331b-4e7c-84d5-7171eb61640c</elementGuidId>
+   <selectorCollection>
+      <entry>
+         <key>XPATH</key>
+         <value>//*[@id = 'jenis_kelamin']</value>
+      </entry>
+      <entry>
+         <key>CSS</key>
+         <value>#jenis_kelamin</value>
+      </entry>
+   </selectorCollection>
+   <selectorMethod>XPATH</selectorMethod>
+   <smartLocatorCollection>
+      <entry>
+         <key>SMART_LOCATOR</key>
+         <value>internal:label=&quot;Jenis Kelamin *&quot;i</value>
+      </entry>
+   </smartLocatorCollection>
+   <smartLocatorEnabled>false</smartLocatorEnabled>
+   <useRalativeImagePath>true</useRalativeImagePath>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>tag</name>
+      <type>Main</type>
+      <value>select</value>
+      <webElementGuid>4211ec77-9509-4806-9c96-d48037c0a3b4</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>class</name>
+      <type>Main</type>
+      <value>form-control</value>
+      <webElementGuid>4a79de70-83a0-4e38-8360-5e2a507fe6c3</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>id</name>
+      <type>Main</type>
+      <value>jenis_kelamin</value>
+      <webElementGuid>7ad8e0be-900b-429a-896e-b0195cb29332</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>name</name>
+      <type>Main</type>
+      <value>jenis_kelamin</value>
+      <webElementGuid>7b80e4ff-583a-4152-9d88-d6fc47077689</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>true</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>text</name>
+      <type>Main</type>
+      <value>Laki-lakiPerempuan</value>
+      <webElementGuid>2eb4f4af-b601-4f36-9956-35edcd2eebbf</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>parent</name>
+      <type>Main</type>
+      <value>md5.v1-52cc6486d57ec6d56f6aeec5d4d0100e</value>
+      <webElementGuid>f7fe1786-f6c8-48d6-8600-892726c19a6a</webElementGuid>
+   </webElementProperties>
+   <webElementProperties>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath</name>
+      <type>Main</type>
+      <value>//*[@id = 'jenis_kelamin']</value>
+      <webElementGuid>9966a9d1-22ea-4ef4-b0fa-d356fb27dd61</webElementGuid>
+   </webElementProperties>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:attributes</name>
+      <type>Main</type>
+      <value>//*[@id = 'jenis_kelamin']</value>
+      <webElementGuid>0a9de3da-1901-4572-9042-9730cbf16f70</webElementGuid>
+   </webElementXpaths>
+   <webElementXpaths>
+      <isSelected>false</isSelected>
+      <matchCondition>equals</matchCondition>
+      <name>xpath:customAttributes</name>
+      <type>Main</type>
+      <value>//select[@id = 'jenis_kelamin' and @name = 'jenis_kelamin' and (text() = 'Laki-lakiPerempuan' or . = 'Laki-lakiPerempuan')]</value>
+      <webElementGuid>e319d45d-adc6-4460-8dc0-a9272c24f139</webElementGuid>
+   </webElementXpaths>
+</WebElementEntity>
